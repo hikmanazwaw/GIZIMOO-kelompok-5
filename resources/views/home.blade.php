@@ -511,9 +511,10 @@
             <div class="collapse navbar-collapse" id="mainNavigation">
                 <ul class="navbar-nav mx-auto gap-lg-3">
                     <li class="nav-item"><a class="nav-link" href="#home">Home</a></li>
-                    <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('about') }}">About</a></li>
                     <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
                     <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a></li>
                 </ul>
                 <a class="btn btn-gizimoo" href="#services">Lihat layanan <i class="bi bi-arrow-up-right ms-1"></i></a>
             </div>
@@ -530,7 +531,7 @@
                         <p class="hero-copy">GIZIMOO menghubungkan ibu hamil, orang tua balita, dan Posyandu dalam satu tempat — dari pemantauan status gizi hingga pengingat imunisasi dan konsultasi bidan desa.</p>
                         <div class="hero-actions">
                             <a class="btn btn-gizimoo" href="#features">Lihat fitur <i class="bi bi-arrow-right ms-1"></i></a>
-                            <a class="btn btn-outline-gizimoo" href="#about">Tentang GIZIMOO</a>
+                            <a class="btn btn-outline-gizimoo" href="{{ route('about') }}">Tentang GIZIMOO</a>
                         </div>
                         <div class="hero-note">
                             <i class="bi bi-people-fill text-success" aria-hidden="true"></i>
