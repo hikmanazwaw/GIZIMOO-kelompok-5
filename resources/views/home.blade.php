@@ -514,6 +514,7 @@
                     <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
                     <li class="nav-item"><a class="nav-link" href="#features">Features</a></li>
                     <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+                    <li class="nav-item"><a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a></li>
                 </ul>
                 <a class="btn btn-gizimoo" href="#services">Lihat layanan <i class="bi bi-arrow-up-right ms-1"></i></a>
             </div>
