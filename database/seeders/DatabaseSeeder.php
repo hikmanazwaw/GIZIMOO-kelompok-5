@@ -26,5 +26,6 @@ class DatabaseSeeder extends Seeder
         $this->call(GrowthRecordSeeder::class);
         $this->call(ImmunizationSeeder::class);
         $this->call(IbuHamilSeeder::class);
+        $this->call(IbuImmunizationSeeder::class);
     }
 }

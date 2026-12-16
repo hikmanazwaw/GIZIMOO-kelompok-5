@@ -51,6 +51,7 @@
                     <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
                     <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
                     <a class="nav-link" href="{{ route('immunizations.index') }}">Riwayat Imunisasi</a>
+                    <a class="nav-link" href="{{ route('ibu-immunizations.index') }}">Imunisasi Ibu</a>
                 </div>
             </div>
         </div>

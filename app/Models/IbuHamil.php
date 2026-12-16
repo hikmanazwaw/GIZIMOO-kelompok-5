@@ -6,6 +6,7 @@ use Database\Factories\IbuHamilFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class IbuHamil extends Model
 {
@@ -94,5 +95,10 @@ class IbuHamil extends Model
             'no_hp' => $this->no_hp,
             'nama_suami' => $this->nama_suami,
         ]);
+    }
+
+    public function immunizations(): HasMany
+    {
+        return $this->hasMany(IbuImmunization::class);
     }
 }

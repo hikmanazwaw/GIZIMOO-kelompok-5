@@ -3,6 +3,7 @@
 use App\Http\Controllers\BalitaController;
 use App\Http\Controllers\GrowthRecordController;
 use App\Http\Controllers\IbuHamilController;
+use App\Http\Controllers\IbuImmunizationController;
 use App\Http\Controllers\ImmunizationController;
 use Illuminate\Support\Facades\Route;
 
@@ -21,3 +22,4 @@ Route::resource('immunizations', ImmunizationController::class);
 Route::resource('ibu-hamils', IbuHamilController::class)->parameters([
     'ibu-hamils' => 'ibu_hamil',
 ]);
+Route::resource('ibu-immunizations', IbuImmunizationController::class);
