@@ -39,4 +39,51 @@
             </dl>
         </div>
     </section>
+
+    <div class="d-flex justify-content-between align-items-center gap-3 mt-5 mb-3">
+        <div>
+            <h2 class="h4 mb-1">Riwayat Catatan Gizi</h2>
+            <p class="text-secondary mb-0">Hasil pemeriksaan pertumbuhan {{ $balita->nama_anak }}.</p>
+        </div>
+        <a href="{{ route('growth-records.create', ['balita_id' => $balita->id]) }}" class="btn btn-gizimoo">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Pemeriksaan
+        </a>
+    </div>
+
+    <section class="card page-card">
+        <div class="card-body p-3 p-lg-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Tanggal Pemeriksaan</th>
+                            <th scope="col">Usia</th>
+                            <th scope="col">Berat Badan</th>
+                            <th scope="col">Tinggi Badan</th>
+                            <th scope="col">Status Gizi</th>
+                            <th scope="col" class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($balita->growthRecords as $growthRecord)
+                            <tr>
+                                <td>{{ $growthRecord->tanggal_pemeriksaan->format('d-m-Y') }}</td>
+                                <td>{{ $growthRecord->usia_saat_pemeriksaan_bulan }} bulan</td>
+                                <td>{{ $growthRecord->berat_badan }} kg</td>
+                                <td>{{ $growthRecord->tinggi_badan }} cm</td>
+                                <td>{{ $growthRecord->status_gizi }}</td>
+                                <td class="text-end">
+                                    <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="6" class="text-center text-secondary py-4">Belum ada catatan gizi untuk balita ini.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 @endsection

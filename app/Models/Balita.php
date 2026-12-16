@@ -6,6 +6,7 @@ use Database\Factories\BalitaFactory;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Balita extends Model
 {
@@ -31,6 +32,11 @@ class Balita extends Model
         return [
             'tanggal_lahir' => 'date',
         ];
+    }
+
+    public function growthRecords(): HasMany
+    {
+        return $this->hasMany(GrowthRecord::class);
     }
 
     protected function umur(): Attribute
