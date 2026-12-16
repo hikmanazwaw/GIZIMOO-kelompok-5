@@ -48,6 +48,7 @@
                 <div class="navbar-nav ms-auto">
                     <a class="nav-link" href="{{ route('about') }}">Tentang GIZIMOO</a>
                     <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
+                    <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
                     <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
                     <a class="nav-link" href="{{ route('immunizations.index') }}">Riwayat Imunisasi</a>
                 </div>
@@ -74,5 +75,6 @@
     </main>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @stack('scripts')
 </body>
 </html>
