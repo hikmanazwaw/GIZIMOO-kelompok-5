@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\BalitaController;
 use App\Http\Controllers\GrowthRecordController;
+use App\Http\Controllers\ImmunizationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -15,3 +16,4 @@ Route::resource('balita', BalitaController::class)->parameters([
 ]);
 
 Route::resource('growth-records', GrowthRecordController::class);
+Route::resource('immunizations', ImmunizationController::class);

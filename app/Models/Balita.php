@@ -39,6 +39,11 @@ class Balita extends Model
         return $this->hasMany(GrowthRecord::class);
     }
 
+    public function immunizations(): HasMany
+    {
+        return $this->hasMany(Immunization::class);
+    }
+
     protected function umur(): Attribute
     {
         return Attribute::get(function (): ?string {

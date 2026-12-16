@@ -86,4 +86,57 @@
             </div>
         </div>
     </section>
+
+    <div class="d-flex justify-content-between align-items-center gap-3 mt-5 mb-3">
+        <div>
+            <h2 class="h4 mb-1">Riwayat Imunisasi</h2>
+            <p class="text-secondary mb-0">Data vaksin yang diberikan atau dijadwalkan untuk {{ $balita->nama_anak }}.</p>
+        </div>
+        <a href="{{ route('immunizations.create', ['balita_id' => $balita->id]) }}" class="btn btn-gizimoo">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Imunisasi
+        </a>
+    </div>
+
+    <section class="card page-card">
+        <div class="card-body p-3 p-lg-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th scope="col">Nama Imunisasi</th>
+                            <th scope="col">Tanggal Pemberian</th>
+                            <th scope="col">Jadwal Berikutnya</th>
+                            <th scope="col">Status</th>
+                            <th scope="col" class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($balita->immunizations as $immunization)
+                            <tr>
+                                <td>{{ $immunization->nama_imunisasi }}</td>
+                                <td>{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
+                                <td>{{ $immunization->tanggal_imunisasi_berikutnya?->format('d-m-Y') ?? '-' }}</td>
+                                <td>
+                                    @if ($immunization->status === 'Sudah Diberikan')
+                                        <span class="badge text-bg-success">{{ $immunization->status }}</span>
+                                    @elseif ($immunization->status === 'Terjadwal')
+                                        <span class="badge text-bg-primary">{{ $immunization->status }}</span>
+                                    @else
+                                        <span class="badge text-bg-danger">{{ $immunization->status }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ route('immunizations.show', $immunization) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="5" class="text-center text-secondary py-4">Belum ada riwayat imunisasi untuk balita ini.</td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
 @endsection
