@@ -48,7 +48,7 @@ class BalitaController extends Controller
     {
         $balita->load(['growthRecords' => function ($query): void {
             $query->with('balita')->latest('tanggal_pemeriksaan')->latest('id');
-        }]);
+        }, 'immunizations']);
 
         return view('balita.show', compact('balita'));
     }

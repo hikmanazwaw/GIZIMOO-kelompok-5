@@ -49,6 +49,7 @@
                     <a class="nav-link" href="{{ route('about') }}">Tentang GIZIMOO</a>
                     <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
                     <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
+                    <a class="nav-link" href="{{ route('immunizations.index') }}">Riwayat Imunisasi</a>
                 </div>
             </div>
         </div>
