@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BalitaController;
+use App\Http\Controllers\GrowthRecordController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -12,3 +13,5 @@ Route::view('/about', 'about')->name('about');
 Route::resource('balita', BalitaController::class)->parameters([
     'balita' => 'balita',
 ]);
+
+Route::resource('growth-records', GrowthRecordController::class);

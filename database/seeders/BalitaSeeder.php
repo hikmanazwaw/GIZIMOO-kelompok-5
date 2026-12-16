@@ -12,6 +12,10 @@ class BalitaSeeder extends Seeder
      */
     public function run(): void
     {
-        Balita::factory()->count(15)->create();
+        $balitasToCreate = max(0, 15 - Balita::query()->count());
+
+        if ($balitasToCreate > 0) {
+            Balita::factory()->count($balitasToCreate)->create();
+        }
     }
 }
