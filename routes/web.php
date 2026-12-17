@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BalitaController;
+use App\Http\Controllers\BidanController;
 use App\Http\Controllers\GrowthRecordController;
 use App\Http\Controllers\IbuGrowthRecordController;
 use App\Http\Controllers\IbuHamilController;
@@ -18,6 +19,7 @@ Route::resource('balita', BalitaController::class)->parameters([
     'balita' => 'balita',
 ]);
 
+Route::resource('bidans', BidanController::class);
 Route::resource('growth-records', GrowthRecordController::class);
 Route::resource('immunizations', ImmunizationController::class);
 Route::resource('ibu-hamils', IbuHamilController::class)->parameters([

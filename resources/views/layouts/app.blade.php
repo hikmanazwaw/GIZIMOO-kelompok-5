@@ -48,6 +48,7 @@
                 <div class="navbar-nav ms-auto">
                     <a class="nav-link" href="{{ route('about') }}">Tentang GIZIMOO</a>
                     <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
+                    <a class="nav-link" href="{{ route('bidans.index') }}">Data Bidan</a>
                     <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
                     <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
                     <a class="nav-link" href="{{ route('ibu-growth-records.index') }}">Gizi Ibu</a>
