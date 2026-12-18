@@ -75,10 +75,10 @@
                                 <td>
                                     @php
                                         $statusClass = match ($growthRecord->status_gizi) {
-                                            'Gizi baik' => 'success',
-                                            'Gizi kurang' => 'warning',
-                                            'Gizi buruk' => 'danger',
-                                            'Gizi lebih' => 'primary',
+                                            'Gizi Baik' => 'success',
+                                            'Gizi Kurang' => 'warning',
+                                            'Gizi Buruk' => 'danger',
+                                            'Gizi Lebih' => 'primary',
                                             default => 'secondary',
                                         };
                                     @endphp

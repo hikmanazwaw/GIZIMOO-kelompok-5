@@ -3,8 +3,10 @@
 namespace App\Http\Requests;
 
 use App\Models\Balita;
+use App\Models\GrowthRecord;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 class UpdateGrowthRecordRequest extends FormRequest
@@ -27,7 +29,7 @@ class UpdateGrowthRecordRequest extends FormRequest
             'berat_badan' => ['required', 'numeric', 'min:0.5', 'max:40'],
             'tinggi_badan' => ['required', 'numeric', 'min:20', 'max:150'],
             'lingkar_kepala' => ['nullable', 'numeric', 'min:20', 'max:60'],
-            'status_gizi' => ['required', 'string'],
+            'status_gizi' => ['required', 'string', Rule::in(GrowthRecord::STATUS_OPTIONS)],
             'catatan' => ['nullable', 'string'],
         ];
     }
@@ -79,6 +81,7 @@ class UpdateGrowthRecordRequest extends FormRequest
             'lingkar_kepala.max' => 'Lingkar kepala maksimal 60 cm.',
             'status_gizi.required' => 'Status gizi wajib diisi.',
             'status_gizi.string' => 'Status gizi harus berupa teks.',
+            'status_gizi.in' => 'Status gizi harus dipilih dari kategori yang tersedia.',
             'catatan.string' => 'Catatan pemeriksaan harus berupa teks.',
         ];
     }

@@ -10,6 +10,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class GrowthRecord extends Model
 {
+    public const STATUS_OPTIONS = [
+        'Gizi Baik',
+        'Gizi Buruk',
+        'Gizi Kurang',
+        'Gizi Lebih',
+    ];
+
     /** @use HasFactory<GrowthRecordFactory> */
     use HasFactory;
 

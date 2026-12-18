@@ -67,7 +67,18 @@
                         </dd>
 
                         <dt class="col-sm-5 py-2">Status Gizi</dt>
-                        <dd class="col-sm-7 py-2">{{ $growthRecord->status_gizi }}</dd>
+                        <dd class="col-sm-7 py-2">
+                            @php
+                                $statusClass = match ($growthRecord->status_gizi) {
+                                    'Gizi Baik' => 'success',
+                                    'Gizi Kurang' => 'warning',
+                                    'Gizi Buruk' => 'danger',
+                                    'Gizi Lebih' => 'primary',
+                                    default => 'secondary',
+                                };
+                            @endphp
+                            <span class="badge text-bg-{{ $statusClass }}">{{ $growthRecord->status_gizi }}</span>
+                        </dd>
 
                         <dt class="col-sm-5 py-2">Catatan</dt>
                         <dd class="col-sm-7 py-2">{{ $growthRecord->catatan ?: 'Tidak ada catatan.' }}</dd>

@@ -42,15 +42,15 @@ class GrowthRecordControllerTest extends TestCase
     {
         $balita = Balita::factory()->create();
         GrowthRecord::factory()->for($balita)->create([
-            'status_gizi' => 'Gizi kurang',
+            'status_gizi' => 'Gizi Kurang',
             'catatan' => 'Catatan status terpilih.',
         ]);
         GrowthRecord::factory()->for($balita)->create([
-            'status_gizi' => 'Gizi baik',
+            'status_gizi' => 'Gizi Baik',
             'catatan' => 'Catatan status lain.',
         ]);
 
-        $this->get(route('growth-records.index', ['status' => 'Gizi kurang']))
+        $this->get(route('growth-records.index', ['status' => 'Gizi Kurang']))
             ->assertOk()
             ->assertSeeText('Catatan status terpilih.')
             ->assertDontSeeText('Catatan status lain.');
@@ -106,7 +106,7 @@ class GrowthRecordControllerTest extends TestCase
         $growthRecord = GrowthRecord::factory()->for($balita)->create([
             'tanggal_pemeriksaan' => '2024-06-15',
             'berat_badan' => '10.25',
-            'status_gizi' => 'Gizi baik',
+            'status_gizi' => 'Gizi Baik',
         ]);
 
         $this->get(route('growth-records.create', ['balita_id' => $balita->id]))
@@ -150,6 +150,12 @@ class GrowthRecordControllerTest extends TestCase
             'weight must meet minimum' => ['berat_badan', 0.49, 'Berat badan minimal 0,5 kg.'],
             'height must meet maximum' => ['tinggi_badan', 150.01, 'Tinggi badan maksimal 150 cm.'],
             'head circumference must meet minimum' => ['lingkar_kepala', 19.99, 'Lingkar kepala minimal 20 cm.'],
+            'nutrition status is required' => ['status_gizi', '', 'Status gizi wajib diisi.'],
+            'nutrition status must be a supported category' => [
+                'status_gizi',
+                'Status lain',
+                'Status gizi harus dipilih dari kategori yang tersedia.',
+            ],
         ];
     }
 
@@ -163,7 +169,7 @@ class GrowthRecordControllerTest extends TestCase
         ]);
         $growthRecord = GrowthRecord::factory()->for($balita)->create([
             'tanggal_pemeriksaan' => '2026-12-15',
-            'status_gizi' => 'Gizi baik',
+            'status_gizi' => 'Gizi Baik',
         ]);
 
         $this->get(route('growth-records.show', $growthRecord))
@@ -176,7 +182,7 @@ class GrowthRecordControllerTest extends TestCase
         $this->get(route('balita.show', $balita))
             ->assertOk()
             ->assertSeeText('Riwayat Catatan Gizi')
-            ->assertSeeText('Gizi baik');
+            ->assertSeeText('Gizi Baik');
     }
 
     public function test_seeder_creates_fifteen_records_using_existing_balitas_and_deletes_cascade(): void
@@ -227,7 +233,7 @@ class GrowthRecordControllerTest extends TestCase
             'berat_badan' => '10.25',
             'tinggi_badan' => '80.50',
             'lingkar_kepala' => '45.00',
-            'status_gizi' => 'Gizi baik',
+            'status_gizi' => 'Gizi Baik',
             'catatan' => 'Anak aktif.',
         ], $overrides);
     }
