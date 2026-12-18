@@ -70,7 +70,7 @@
                         <label for="foto" class="form-label">Upload Foto Baru</label>
                         @if ($bidan->foto)
                             <div class="mb-2">
-                                <img src="{{ asset('storage/'.$bidan->foto) }}" alt="Foto {{ $bidan->nama_bidan }}" class="rounded object-fit-cover" width="120" height="120">
+                                <img src="{{ $bidan->avatar_url }}" alt="Avatar bidan {{ $bidan->nama_bidan }}" class="rounded-circle object-fit-cover border border-light" width="120" height="120">
                             </div>
                         @endif
                         <input type="file" class="form-control @error('foto') is-invalid @enderror" id="foto" name="foto" accept=".jpg,.jpeg,.png,.webp">

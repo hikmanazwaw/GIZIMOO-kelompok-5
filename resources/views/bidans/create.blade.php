@@ -70,6 +70,7 @@
                         <input type="file" class="form-control @error('foto') is-invalid @enderror" id="foto" name="foto" accept=".jpg,.jpeg,.png,.webp">
                         <div class="form-text">Format JPG, JPEG, PNG, atau WEBP; maksimal 2 MB.</div>
                         @error('foto')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="form-text">Kosongkan untuk membuat avatar ilustrasi bidan otomatis berdasarkan ID bidan.</div>
                     </div>
                     <div class="col-12">
                         <label for="catatan" class="form-label">Catatan</label>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="Avatar default ilustrasi bidan">
+  <rect width="512" height="512" fill="#EAF4F6"/>
+  <circle cx="256" cy="225" r="108" fill="#D99A72"/>
+  <path d="M158 224c-2-95 39-145 98-145 64 0 102 54 98 145l-35-44c-35-25-85-25-128 2z" fill="#35291F"/>
+  <ellipse cx="222" cy="220" rx="8" ry="6" fill="#382B27"/>
+  <ellipse cx="290" cy="220" rx="8" ry="6" fill="#382B27"/>
+  <path d="M238 286c13 10 27 10 38 0" fill="none" stroke="#A35C58" stroke-width="7" stroke-linecap="round"/>
+  <path d="M126 512c8-93 48-137 130-137s122 44 130 137z" fill="#77AFCF"/>
+  <path d="M207 375l49 64 49-64" fill="#F7FAFB"/>
+  <circle cx="256" cy="457" r="13" fill="#F8FBFC" stroke="#86B7C5" stroke-width="5"/>
+</svg>

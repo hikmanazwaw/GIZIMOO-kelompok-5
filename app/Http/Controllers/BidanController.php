@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreBidanRequest;
 use App\Http\Requests\UpdateBidanRequest;
 use App\Models\Bidan;
+use App\Services\BidanAvatarGenerator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -13,6 +14,8 @@ use Illuminate\Support\Facades\Storage;
 
 class BidanController extends Controller
 {
+    public function __construct(private readonly BidanAvatarGenerator $avatarGenerator) {}
+
     /**
      * Display a listing of the resource.
      */
@@ -52,6 +55,10 @@ class BidanController extends Controller
             ->distinct()
             ->orderBy('tempat_praktik')
             ->pluck('tempat_praktik');
+
+        foreach ($bidans->getCollection() as $bidan) {
+            $this->ensureAvatar($bidan);
+        }
 
         return view('bidans.index', compact(
             'bidans',
@@ -93,6 +100,8 @@ class BidanController extends Controller
 
         $bidan = Bidan::create($data);
 
+        $this->ensureAvatar($bidan);
+
         return redirect()
             ->route('bidans.show', $bidan)
             ->with('success', 'Data bidan berhasil ditambahkan.');
@@ -103,6 +112,8 @@ class BidanController extends Controller
      */
     public function show(Bidan $bidan): View
     {
+        $this->ensureAvatar($bidan);
+
         return view('bidans.show', compact('bidan'));
     }
 
@@ -111,6 +122,8 @@ class BidanController extends Controller
      */
     public function edit(Bidan $bidan): View
     {
+        $this->ensureAvatar($bidan);
+
         return view('bidans.edit', compact('bidan'));
     }
 
@@ -188,5 +201,18 @@ class BidanController extends Controller
         return redirect()
             ->route('bidans.index')
             ->with('success', 'Data bidan berhasil dihapus.');
+    }
+
+    private function ensureAvatar(Bidan $bidan): void
+    {
+        if ($bidan->foto !== null && Storage::disk('public')->exists($bidan->foto)) {
+            return;
+        }
+
+        $result = $this->avatarGenerator->generate($bidan);
+
+        if ($result['success'] && $result['path'] !== null) {
+            $bidan->forceFill(['foto' => $result['path']])->save();
+        }
     }
 }
