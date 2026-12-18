@@ -17,7 +17,7 @@ class GrowthRecordController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
-        $statuses = ['Gizi baik', 'Gizi kurang', 'Gizi buruk', 'Gizi lebih'];
+        $statuses = GrowthRecord::STATUS_OPTIONS;
 
         $growthRecords = GrowthRecord::query()
             ->with('balita')

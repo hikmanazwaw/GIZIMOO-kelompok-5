@@ -78,7 +78,7 @@ class GrowthRecordFactory extends Factory
                     min(60, $headCircumferenceAtAge + 1),
                 );
             },
-            'status_gizi' => $faker->randomElement(['Gizi baik', 'Gizi kurang', 'Gizi buruk', 'Gizi lebih']),
+            'status_gizi' => $faker->randomElement(GrowthRecord::STATUS_OPTIONS),
             'catatan' => $faker->randomElement([
                 'Anak aktif dan nafsu makan baik.',
                 'Disarankan menjaga variasi menu makanan.',

@@ -1,6 +1,7 @@
 @php
     $selectedId = (string) old('balita_id', $selectedBalitaId ?? $growthRecord?->balita_id ?? '');
     $selectedBalita = $balitas->first(fn ($balita) => (string) $balita->id === $selectedId);
+    $selectedStatus = old('status_gizi', $growthRecord?->status_gizi);
 @endphp
 
 <form action="{{ $formAction }}" method="POST">
@@ -119,15 +120,19 @@
 
     <div class="mb-3">
         <label for="status_gizi" class="form-label">Status Gizi</label>
-        <input
-            type="text"
-            class="form-control @error('status_gizi') is-invalid @enderror"
+        <select
+            class="form-select @error('status_gizi') is-invalid @enderror"
             id="status_gizi"
             name="status_gizi"
-            value="{{ old('status_gizi', $growthRecord?->status_gizi) }}"
-            placeholder="Contoh: Gizi baik"
             required
         >
+            <option value="">Pilih status gizi</option>
+            @foreach (\App\Models\GrowthRecord::STATUS_OPTIONS as $status)
+                <option value="{{ $status }}" @selected($selectedStatus === $status)>
+                    {{ $status }}
+                </option>
+            @endforeach
+        </select>
         @error('status_gizi')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
