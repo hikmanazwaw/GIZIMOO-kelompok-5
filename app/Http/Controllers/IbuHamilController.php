@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateIbuHamilRequest;
 use App\Models\IbuHamil;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -69,6 +70,15 @@ class IbuHamilController extends Controller
      */
     public function show(IbuHamil $ibuHamil): View
     {
+        $ibuHamil->load([
+            'ibuGrowthRecords' => function (HasMany $query): void {
+                $query->latest('tanggal_pemeriksaan')->latest('id');
+            },
+            'immunizations' => function (HasMany $query): void {
+                $query->latest('tanggal_pemberian')->latest('id');
+            },
+        ]);
+
         return view('ibu_hamils.show', compact('ibuHamil'));
     }
 

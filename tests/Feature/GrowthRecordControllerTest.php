@@ -38,6 +38,24 @@ class GrowthRecordControllerTest extends TestCase
         $searchByDate->assertOk()->assertSeeText($growthRecord->status_gizi);
     }
 
+    public function test_index_filters_growth_records_by_gizi_status(): void
+    {
+        $balita = Balita::factory()->create();
+        GrowthRecord::factory()->for($balita)->create([
+            'status_gizi' => 'Gizi kurang',
+            'catatan' => 'Catatan status terpilih.',
+        ]);
+        GrowthRecord::factory()->for($balita)->create([
+            'status_gizi' => 'Gizi baik',
+            'catatan' => 'Catatan status lain.',
+        ]);
+
+        $this->get(route('growth-records.index', ['status' => 'Gizi kurang']))
+            ->assertOk()
+            ->assertSeeText('Catatan status terpilih.')
+            ->assertDontSeeText('Catatan status lain.');
+    }
+
     public function test_store_rejects_an_exam_before_birth_then_creates_and_updates_record(): void
     {
         $balita = Balita::factory()->create([

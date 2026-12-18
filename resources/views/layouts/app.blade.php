@@ -47,12 +47,13 @@
             <div class="collapse navbar-collapse" id="mainNavigation">
                 <div class="navbar-nav ms-auto">
                     <a class="nav-link" href="{{ route('about') }}">Tentang GIZIMOO</a>
+                    <a class="nav-link" href="{{ route('monitoring.index') }}">Pemantauan</a>
                     <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
                     <a class="nav-link" href="{{ route('bidans.index') }}">Data Bidan</a>
                     <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
                     <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
                     <a class="nav-link" href="{{ route('ibu-growth-records.index') }}">Gizi Ibu</a>
-                    <a class="nav-link" href="{{ route('immunizations.index') }}">Riwayat Imunisasi</a>
+                    <a class="nav-link" href="{{ route('monitoring.immunizations') }}">Riwayat Imunisasi</a>
                     <a class="nav-link" href="{{ route('ibu-immunizations.index') }}">Imunisasi Ibu</a>
                 </div>
             </div>

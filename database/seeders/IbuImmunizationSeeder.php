@@ -15,13 +15,11 @@ class IbuImmunizationSeeder extends Seeder
      */
     public function run(): void
     {
-        $ibuHamils = IbuHamil::query()->orderBy('id')->limit(6)->get();
+        $ibuHamils = IbuHamil::query()->orderBy('id')->limit(7)->get();
 
-        if ($ibuHamils->count() < 6) {
-            throw new RuntimeException('Seeder Imunisasi Ibu Hamil memerlukan enam data IbuHamil yang sudah tersedia.');
+        if ($ibuHamils->count() < 7) {
+            throw new RuntimeException('Seeder Imunisasi Ibu Hamil memerlukan tujuh data IbuHamil yang sudah tersedia.');
         }
-
-        IbuImmunization::query()->delete();
 
         $records = [
             ['Td1', 'Td', 'Sudah Diberikan', 12 * 7, null, 'Posyandu Melati', 'Data simulasi: riwayat pemberian dicatat berdasarkan data latihan.'],
@@ -30,9 +28,14 @@ class IbuImmunizationSeeder extends Seeder
             ['Td4', 'Td', 'Terlambat', null, -1, 'Puskesmas Kecamatan', 'Jadwal simulasi telah melewati hari ini dan pemberian belum tercatat.'],
             ['Vaksin Influenza', 'Influenza', 'Sudah Diberikan', 28 * 7, null, 'Klinik Ibu dan Anak', 'Data simulasi untuk latihan pencatatan.'],
             ['Vaksin COVID-19', 'COVID-19', 'Terjadwal', null, 2, 'Puskesmas Kota', 'Jadwal simulasi sesuai catatan kader, bukan rekomendasi medis.'],
+            ['Td5', 'Td', 'Terjadwal', null, 1, 'Posyandu Melati', 'Jadwal simulasi untuk latihan pencatatan.'],
         ];
 
         foreach ($ibuHamils as $index => $ibuHamil) {
+            if (IbuImmunization::query()->where('ibu_hamil_id', $ibuHamil->id)->exists()) {
+                continue;
+            }
+
             [$name, $jenis, $status, $daysAfterHpht, $monthsOffset, $location, $note] = $records[$index];
             $givenDate = null;
             $nextDate = null;

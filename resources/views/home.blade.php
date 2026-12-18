@@ -632,7 +632,7 @@
                             <div class="feature-icon"><i class="bi bi-heart-pulse"></i></div>
                             <h3>Status gizi ibu &amp; balita</h3>
                             <p>Bantu keluarga dan kader mencatat hasil pemantauan ibu hamil serta tumbuh kembang balita di Posyandu.</p>
-                            <a class="service-link" href="#contact">Lihat cara kerja <i class="bi bi-arrow-right"></i></a>
+                            <a class="service-link" href="{{ route('monitoring.index') }}">Lihat cara kerja <i class="bi bi-arrow-right"></i></a>
                         </article>
                     </div>
                     <div class="col-md-6 col-lg-4">

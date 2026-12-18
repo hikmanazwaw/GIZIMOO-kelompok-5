@@ -15,8 +15,8 @@
 
     <section class="card page-card">
         <div class="card-body p-3 p-lg-4">
-            <form action="{{ route('growth-records.index') }}" method="GET" class="row g-2 mb-4">
-                <div class="col">
+            <form action="{{ route('growth-records.index') }}" method="GET" class="row g-2 align-items-end mb-4">
+                <div class="col-12 col-md">
                     <label class="visually-hidden" for="search">Cari nama, NIK, atau tanggal pemeriksaan</label>
                     <input
                         type="search"
@@ -27,11 +27,20 @@
                         placeholder="Cari nama anak, NIK, atau YYYY-MM-DD"
                     >
                 </div>
-                <div class="col-auto">
+                <div class="col-8 col-md-3">
+                    <label class="visually-hidden" for="status">Filter status gizi</label>
+                    <select class="form-select" id="status" name="status">
+                        <option value="">Semua status gizi</option>
+                        @foreach ($statuses as $statusOption)
+                            <option value="{{ $statusOption }}" @selected($status === $statusOption)>{{ $statusOption }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-4 col-md-auto d-flex gap-1">
                     <button class="btn btn-outline-success" type="submit">
                         <i class="bi bi-search me-1"></i> Cari
                     </button>
-                    @if ($search !== '')
+                    @if ($search !== '' || $status !== '')
                         <a href="{{ route('growth-records.index') }}" class="btn btn-outline-secondary">Reset</a>
                     @endif
                 </div>
@@ -48,6 +57,7 @@
                             <th scope="col">Berat Badan</th>
                             <th scope="col">Tinggi Badan</th>
                             <th scope="col">Status Gizi</th>
+                            <th scope="col">Catatan</th>
                             <th scope="col" class="text-end">Aksi</th>
                         </tr>
                     </thead>
@@ -60,7 +70,19 @@
                                 <td class="text-nowrap">{{ $growthRecord->tanggal_pemeriksaan->format('d-m-Y') }}</td>
                                 <td>{{ $growthRecord->berat_badan }} kg</td>
                                 <td>{{ $growthRecord->tinggi_badan }} cm</td>
-                                <td>{{ $growthRecord->status_gizi }}</td>
+                                <td>
+                                    @php
+                                        $statusClass = match ($growthRecord->status_gizi) {
+                                            'Gizi baik' => 'success',
+                                            'Gizi kurang' => 'warning',
+                                            'Gizi buruk' => 'danger',
+                                            'Gizi lebih' => 'primary',
+                                            default => 'secondary',
+                                        };
+                                    @endphp
+                                    <span class="badge text-bg-{{ $statusClass }}">{{ $growthRecord->status_gizi }}</span>
+                                </td>
+                                <td class="text-secondary" style="max-width: 240px">{{ $growthRecord->catatan ?: '-' }}</td>
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
                                         <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan {{ $growthRecord->balita->nama_anak }}">
@@ -81,7 +103,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-secondary py-5">
+                                <td colspan="9" class="text-center text-secondary py-5">
                                     {{ $search !== '' ? 'Catatan gizi tidak ditemukan.' : 'Belum ada catatan gizi.' }}
                                 </td>
                             </tr>

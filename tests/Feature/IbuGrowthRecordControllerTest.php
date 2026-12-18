@@ -134,12 +134,12 @@ class IbuGrowthRecordControllerTest extends TestCase
         $this->assertModelMissing($record);
     }
 
-    public function test_database_seeder_creates_exactly_six_maternal_growth_records(): void
+    public function test_database_seeder_creates_exactly_seven_maternal_growth_records(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('ibu_hamils', 6);
-        $this->assertDatabaseCount('ibu_growth_records', 6);
+        $this->assertDatabaseCount('ibu_hamils', 7);
+        $this->assertDatabaseCount('ibu_growth_records', 7);
 
         foreach (IbuGrowthRecord::query()->get() as $record) {
             $this->assertNotNull(IbuHamil::query()->find($record->ibu_hamil_id));

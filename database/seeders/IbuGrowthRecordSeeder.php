@@ -15,13 +15,11 @@ class IbuGrowthRecordSeeder extends Seeder
      */
     public function run(): void
     {
-        $ibuHamils = IbuHamil::query()->orderBy('id')->limit(6)->get();
+        $ibuHamils = IbuHamil::query()->orderBy('id')->limit(7)->get();
 
-        if ($ibuHamils->count() < 6) {
-            throw new RuntimeException('Seeder catatan gizi ibu hamil memerlukan enam data IbuHamil yang sudah tersedia.');
+        if ($ibuHamils->count() < 7) {
+            throw new RuntimeException('Seeder catatan gizi ibu hamil memerlukan tujuh data IbuHamil yang sudah tersedia.');
         }
-
-        IbuGrowthRecord::query()->delete();
 
         $records = [
             [24 * 7, 58.20, 158.00, 24.5, '110/70', 12.3, true, 'Normal', 'Pola makan seimbang dan konsumsi TTD terus dijaga.'],
@@ -30,9 +28,14 @@ class IbuGrowthRecordSeeder extends Seeder
             [20 * 7, 55.75, 162.00, 25.0, '120/80', 12.8, true, 'Normal', 'Konsumsi sayur, buah, dan sumber protein diperhatikan.'],
             [32 * 7, 68.40, 157.00, 23.7, '125/82', 12.1, true, 'Normal', 'Tetap menerapkan pola makan teratur dan minum TTD sesuai anjuran.'],
             [12 * 7, 49.90, 153.00, 22.9, '108/68', 11.0, true, 'Risiko KEK', 'Disarankan memperbanyak makanan bergizi dan melakukan kontrol lanjutan.'],
+            [18 * 7, 57.30, 159.00, 24.1, '112/72', 12.0, true, 'Normal', 'Catatan simulasi untuk pemantauan rutin.'],
         ];
 
         foreach ($ibuHamils as $index => $ibuHamil) {
+            if (IbuGrowthRecord::query()->where('ibu_hamil_id', $ibuHamil->id)->exists()) {
+                continue;
+            }
+
             [$daysAfterHpht, $weight, $height, $lila, $bloodPressure, $hb, $ttd, $status, $note] = $records[$index];
             $checkDate = Carbon::parse($ibuHamil->hpht)->addDays($daysAfterHpht);
             $checkDate = $checkDate->gt(now()) ? now()->copy()->subDay() : $checkDate;

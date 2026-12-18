@@ -61,6 +61,7 @@
                             <th scope="col">Berat Badan</th>
                             <th scope="col">Tinggi Badan</th>
                             <th scope="col">Status Gizi</th>
+                            <th scope="col">Catatan</th>
                             <th scope="col" class="text-end">Aksi</th>
                         </tr>
                     </thead>
@@ -71,14 +72,26 @@
                                 <td>{{ $growthRecord->usia_saat_pemeriksaan_bulan }} bulan</td>
                                 <td>{{ $growthRecord->berat_badan }} kg</td>
                                 <td>{{ $growthRecord->tinggi_badan }} cm</td>
-                                <td>{{ $growthRecord->status_gizi }}</td>
+                                <td>
+                                    @php
+                                        $statusClass = match ($growthRecord->status_gizi) {
+                                            'Gizi baik' => 'success',
+                                            'Gizi kurang' => 'warning',
+                                            'Gizi buruk' => 'danger',
+                                            'Gizi lebih' => 'primary',
+                                            default => 'secondary',
+                                        };
+                                    @endphp
+                                    <span class="badge text-bg-{{ $statusClass }}">{{ $growthRecord->status_gizi }}</span>
+                                </td>
+                                <td>{{ $growthRecord->catatan ?: '-' }}</td>
                                 <td class="text-end">
                                     <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center text-secondary py-4">Belum ada catatan gizi untuk balita ini.</td>
+                                <td colspan="7" class="text-center text-secondary py-4">Belum ada catatan gizi untuk balita ini.</td>
                             </tr>
                         @endforelse
                     </tbody>
