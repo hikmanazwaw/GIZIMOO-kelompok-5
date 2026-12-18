@@ -31,13 +31,14 @@
                 <div class="card-body p-3 p-lg-4">
                     <h2 class="h5 mb-3">Profil Bidan</h2>
                     <div class="d-flex align-items-center gap-3">
-                        @if ($bidan->foto)
-                            <img src="{{ asset('storage/'.$bidan->foto) }}" alt="Foto {{ $bidan->nama_bidan }}" class="rounded-circle object-fit-cover" width="96" height="96">
-                        @else
-                            <span class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center fw-semibold fs-2" style="width: 96px; height: 96px;" aria-label="Avatar {{ $bidan->nama_bidan }}">
-                                {{ mb_strtoupper(mb_substr($bidan->nama_bidan, 0, 1)) }}
-                            </span>
-                        @endif
+                        <img
+                            src="{{ $bidan->avatar_url }}"
+                            alt="Ilustrasi avatar bidan {{ $bidan->nama_bidan }}"
+                            class="rounded-circle object-fit-cover border border-light shadow-sm"
+                            width="96"
+                            height="96"
+                            onerror="this.onerror=null;this.src='{{ asset('images/bidan-default.svg') }}';"
+                        >
                         <div>
                             <h3 class="h4 mb-2">{{ $bidan->nama_bidan }}</h3>
                             <span class="badge {{ $bidan->status_badge_class }}">{{ $bidan->status_aktif }}</span>

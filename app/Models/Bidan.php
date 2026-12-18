@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Bidan extends Model
 {
@@ -53,6 +54,17 @@ class Bidan extends Model
             'Aktif' => 'bg-success',
             'Cuti' => 'bg-warning text-dark',
             default => 'bg-secondary',
+        });
+    }
+
+    protected function avatarUrl(): Attribute
+    {
+        return Attribute::get(function (): string {
+            if ($this->foto !== null && Storage::disk('public')->exists($this->foto)) {
+                return asset('storage/'.$this->foto);
+            }
+
+            return asset('images/bidan-default.svg');
         });
     }
 

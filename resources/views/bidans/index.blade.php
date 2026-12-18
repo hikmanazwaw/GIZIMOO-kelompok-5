@@ -86,19 +86,15 @@
                             <tr>
                                 <td>{{ $bidans->firstItem() + $loop->index }}</td>
                                 <td>
-                                    @if ($bidan->foto)
-                                        <img
-                                            src="{{ asset('storage/'.$bidan->foto) }}"
-                                            alt="Foto {{ $bidan->nama_bidan }}"
-                                            class="rounded-circle object-fit-cover"
-                                            width="48"
-                                            height="48"
-                                        >
-                                    @else
-                                        <span class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center fw-semibold" style="width: 48px; height: 48px;" aria-label="Avatar {{ $bidan->nama_bidan }}">
-                                            {{ mb_strtoupper(mb_substr($bidan->nama_bidan, 0, 1)) }}
-                                        </span>
-                                    @endif
+                                    <img
+                                        src="{{ $bidan->avatar_url }}"
+                                        alt="Ilustrasi avatar bidan {{ $bidan->nama_bidan }}"
+                                        class="rounded-circle object-fit-cover border border-light shadow-sm"
+                                        width="48"
+                                        height="48"
+                                        loading="lazy"
+                                        onerror="this.onerror=null;this.src='{{ asset('images/bidan-default.svg') }}';"
+                                    >
                                 </td>
                                 <td>{{ $bidan->nama_bidan }}</td>
                                 <td>{{ $bidan->nomor_str ?: '-' }}</td>

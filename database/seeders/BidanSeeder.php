@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Bidan;
+use App\Services\BidanAvatarGenerator;
 use Illuminate\Database\Seeder;
 
 class BidanSeeder extends Seeder
@@ -38,10 +39,16 @@ class BidanSeeder extends Seeder
         ];
 
         foreach ($bidans as $bidan) {
-            Bidan::query()->updateOrCreate(
+            $record = Bidan::query()->updateOrCreate(
                 ['nomor_str' => $bidan['nomor_str']],
                 $bidan,
             );
+
+            $avatar = app(BidanAvatarGenerator::class)->generate($record);
+
+            if ($avatar['success'] && $avatar['path'] !== null) {
+                $record->forceFill(['foto' => $avatar['path']])->save();
+            }
         }
     }
 }

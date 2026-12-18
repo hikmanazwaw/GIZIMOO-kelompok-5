@@ -103,6 +103,35 @@ class BidanControllerTest extends TestCase
             ->assertSee('https://wa.me/6281234567890');
     }
 
+    public function test_store_generates_a_persistent_unique_avatar_when_photo_is_not_uploaded(): void
+    {
+        Storage::fake('public');
+
+        $this->post(route('bidans.store'), $this->validBidanData())
+            ->assertRedirect();
+
+        $first = Bidan::query()->firstOrFail();
+        $this->assertNotNull($first->foto);
+        Storage::disk('public')->assertExists($first->foto);
+
+        $secondData = array_merge($this->validBidanData(), [
+            'nama_bidan' => 'Siti Nurhaliza, S.Tr.Keb.',
+            'nomor_str' => 'STR-VALID-0002',
+            'nomor_sipb' => 'SIPB-VALID-0002',
+            'email' => 'siti.valid@example.test',
+        ]);
+
+        $this->post(route('bidans.store'), $secondData)->assertRedirect();
+
+        $second = Bidan::query()->where('nomor_str', 'STR-VALID-0002')->firstOrFail();
+        $this->assertNotNull($second->foto);
+        $this->assertNotSame($first->foto, $second->foto);
+        Storage::disk('public')->assertExists($second->foto);
+
+        $this->get(route('bidans.index'))->assertOk()->assertSeeText($first->nama_bidan);
+        $this->get(route('bidans.show', $first))->assertOk()->assertSee($first->avatar_url, false);
+    }
+
     public function test_detail_escapes_user_supplied_bidan_content(): void
     {
         $bidan = Bidan::factory()->create([
