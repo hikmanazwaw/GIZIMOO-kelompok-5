@@ -14,6 +14,7 @@ Route::get('/', function () {
 });
 
 Route::view('/about', 'about')->name('about');
+Route::view('/features', 'features')->name('features');
 
 Route::resource('balita', BalitaController::class)->parameters([
     'balita' => 'balita',
