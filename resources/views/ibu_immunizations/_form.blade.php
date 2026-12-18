@@ -40,7 +40,11 @@
     <div class="row">
         <div class="col-md-6 mb-3">
             <label for="nama_imunisasi" class="form-label">Nama Imunisasi</label>
-            <input type="text" class="form-control @error('nama_imunisasi') is-invalid @enderror" id="nama_imunisasi" name="nama_imunisasi" value="{{ old('nama_imunisasi', $ibuImmunization?->nama_imunisasi) }}" maxlength="100" required>
+            <input type="text" class="form-control @error('nama_imunisasi') is-invalid @enderror" id="nama_imunisasi" name="nama_imunisasi" list="mother-vaccines" value="{{ old('nama_imunisasi', $ibuImmunization?->nama_imunisasi) }}" maxlength="100" required>
+            <datalist id="mother-vaccines">
+                <option value="Td/Tetanus">
+                <option value="Vaksin sesuai rekomendasi tenaga kesehatan">
+            </datalist>
             @error('nama_imunisasi')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
         <div class="col-md-6 mb-3">
@@ -48,6 +52,12 @@
             <input type="text" class="form-control @error('jenis_imunisasi') is-invalid @enderror" id="jenis_imunisasi" name="jenis_imunisasi" value="{{ old('jenis_imunisasi', $ibuImmunization?->jenis_imunisasi) }}" maxlength="50" placeholder="Td, Influenza, atau COVID-19" required>
             @error('jenis_imunisasi')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="dosis" class="form-label">Dosis <span class="text-secondary">(opsional)</span></label>
+        <input type="text" class="form-control @error('dosis') is-invalid @enderror" id="dosis" name="dosis" value="{{ old('dosis', $ibuImmunization?->dosis) }}" maxlength="50" placeholder="Contoh: Td 1, Td 2">
+        @error('dosis')<div class="invalid-feedback">{{ $message }}</div>@enderror
     </div>
 
     <div class="row">
@@ -62,6 +72,29 @@
             <small class="text-secondary">Hasil otomatis dapat diperiksa dan dikoreksi kader.</small>
             @error('usia_kehamilan_saat_imunisasi')<div class="invalid-feedback">{{ $message }}</div>@enderror
         </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="tanggal_jadwal" class="form-label">Tanggal Pelaksanaan Jadwal</label>
+            <input type="date" class="form-control @error('tanggal_jadwal') is-invalid @enderror" id="tanggal_jadwal" name="tanggal_jadwal" value="{{ old('tanggal_jadwal', $ibuImmunization?->tanggal_jadwal?->format('Y-m-d')) }}">
+            <small class="text-secondary">Isi berdasarkan riwayat imunisasi, usia kehamilan, dan rekomendasi tenaga kesehatan.</small>
+            @error('tanggal_jadwal')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="pengingat_hari" class="form-label">Pengingat Sebelum Jadwal</label>
+            <select class="form-select @error('pengingat_hari') is-invalid @enderror" id="pengingat_hari" name="pengingat_hari">
+                <option value="">Tanpa pengingat</option>
+                @foreach ([7 => '7 hari sebelum', 3 => '3 hari sebelum', 1 => '1 hari sebelum', 0 => 'Pada hari pelaksanaan'] as $days => $label)
+                    <option value="{{ $days }}" @selected((string) old('pengingat_hari', $ibuImmunization?->pengingat_hari) === (string) $days)>{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('pengingat_hari')<div class="invalid-feedback">{{ $message }}</div>@enderror
+        </div>
+    </div>
+
+    <div class="alert alert-light border mb-3" role="note">
+        Jadwal Td/Tetanus dan vaksinasi lain tidak ditentukan otomatis. Ikuti riwayat imunisasi serta rekomendasi tenaga kesehatan.
     </div>
 
     <div class="row">
@@ -125,13 +158,17 @@
         ibuInfo.querySelector('[data-ibu-nik]').textContent = option.dataset.nik;
         ibuInfo.querySelector('[data-ibu-hpht]').textContent = formatIndonesianDate(option.dataset.hpht);
         ibuInfo.querySelector('[data-ibu-hpl]').textContent = formatIndonesianDate(option.dataset.hpl);
-        givenDateInput.min = option.dataset.hpht;
         calculatePregnancyAge();
     }
 
     function calculatePregnancyAge() {
         const option = ibuSelect.options[ibuSelect.selectedIndex];
-        if (!option.value || !givenDateInput.value || givenDateInput.value < option.dataset.hpht) return;
+        if (!option.value || !givenDateInput.value) return;
+
+        if (givenDateInput.value < option.dataset.hpht) {
+            pregnancyAgeInput.value = '';
+            return;
+        }
 
         const hpht = new Date(option.dataset.hpht + 'T00:00:00');
         const given = new Date(givenDateInput.value + 'T00:00:00');

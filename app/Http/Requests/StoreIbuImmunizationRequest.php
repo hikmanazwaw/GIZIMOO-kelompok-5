@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\IbuHamil;
+use App\Models\IbuImmunization;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
@@ -28,10 +29,13 @@ class StoreIbuImmunizationRequest extends FormRequest
             'ibu_hamil_id' => ['required', 'integer', 'exists:ibu_hamils,id'],
             'nama_imunisasi' => ['required', 'string', 'max:100'],
             'jenis_imunisasi' => ['required', 'string', 'max:50'],
+            'dosis' => ['nullable', 'string', 'max:50'],
             'tanggal_pemberian' => ['nullable', 'date', 'before_or_equal:today'],
             'usia_kehamilan_saat_imunisasi' => ['nullable', 'string', 'max:50'],
             'lokasi_pemberian' => ['nullable', 'string', 'max:100'],
             'tanggal_imunisasi_berikutnya' => ['nullable', 'date'],
+            'tanggal_jadwal' => ['nullable', 'date'],
+            'pengingat_hari' => ['nullable', 'integer', 'in:0,1,3,7'],
             'status' => ['required', 'in:Sudah Diberikan,Terjadwal,Terlambat'],
             'catatan' => ['nullable', 'string'],
         ];
@@ -41,7 +45,7 @@ class StoreIbuImmunizationRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($validator->errors()->hasAny(['ibu_hamil_id', 'tanggal_pemberian', 'tanggal_imunisasi_berikutnya', 'status'])) {
+                if ($validator->errors()->hasAny(['ibu_hamil_id', 'dosis', 'tanggal_pemberian', 'tanggal_imunisasi_berikutnya', 'tanggal_jadwal', 'status'])) {
                     return;
                 }
 
@@ -49,20 +53,21 @@ class StoreIbuImmunizationRequest extends FormRequest
                 $ibuHamil = IbuHamil::query()->find($this->integer('ibu_hamil_id'));
                 $givenDate = $this->input('tanggal_pemberian');
                 $nextDate = $this->input('tanggal_imunisasi_berikutnya');
+                $scheduledDate = $this->input('tanggal_jadwal') ?: $nextDate;
 
                 if ($status === 'Sudah Diberikan' && ! $givenDate) {
                     $validator->errors()->add('tanggal_pemberian', 'Tanggal pemberian wajib diisi untuk status Sudah Diberikan.');
                 }
 
-                if ($status === 'Terjadwal' && ! $nextDate) {
-                    $validator->errors()->add('tanggal_imunisasi_berikutnya', 'Tanggal jadwal imunisasi berikutnya wajib diisi untuk status Terjadwal.');
+                if ($status === 'Terjadwal' && ! $scheduledDate) {
+                    $validator->errors()->add('tanggal_jadwal', 'Tanggal jadwal imunisasi wajib diisi untuk status Terjadwal.');
                 }
 
                 if ($status === 'Terlambat') {
-                    if (! $nextDate) {
-                        $validator->errors()->add('tanggal_imunisasi_berikutnya', 'Tanggal jadwal imunisasi wajib diisi untuk status Terlambat.');
-                    } elseif (! Carbon::parse($nextDate)->lt(now()->startOfDay())) {
-                        $validator->errors()->add('tanggal_imunisasi_berikutnya', 'Jadwal status Terlambat harus sudah melewati hari ini.');
+                    if (! $scheduledDate) {
+                        $validator->errors()->add('tanggal_jadwal', 'Tanggal jadwal imunisasi wajib diisi untuk status Terlambat.');
+                    } elseif (! Carbon::parse($scheduledDate)->lt(now()->startOfDay())) {
+                        $validator->errors()->add('tanggal_jadwal', 'Jadwal status Terlewat harus sudah melewati hari ini.');
                     }
 
                     if ($givenDate) {
@@ -72,13 +77,16 @@ class StoreIbuImmunizationRequest extends FormRequest
 
                 if ($ibuHamil !== null && $givenDate) {
                     $given = Carbon::parse($givenDate);
-                    if ($given->lt($ibuHamil->hpht)) {
-                        $validator->errors()->add('tanggal_pemberian', 'Tanggal pemberian tidak boleh lebih awal daripada HPHT ibu.');
-                    }
-
-                    $pregnancyAge = $this->calculatePregnancyAge($ibuHamil->hpht, $given);
                     $enteredAge = trim((string) $this->input('usia_kehamilan_saat_imunisasi'));
-                    if ($enteredAge !== '' && strcasecmp($enteredAge, $pregnancyAge) !== 0) {
+                    if ($given->lt($ibuHamil->hpht) && $enteredAge !== '') {
+                        $validator->errors()->add(
+                            'usia_kehamilan_saat_imunisasi',
+                            'Usia kehamilan tidak berlaku untuk imunisasi yang diberikan sebelum HPHT.'
+                        );
+                    } elseif (! $given->lt($ibuHamil->hpht)
+                        && $enteredAge !== ''
+                        && strcasecmp($enteredAge, $this->calculatePregnancyAge($ibuHamil->hpht, $given)) !== 0) {
+                        $pregnancyAge = $this->calculatePregnancyAge($ibuHamil->hpht, $given);
                         $validator->errors()->add(
                             'usia_kehamilan_saat_imunisasi',
                             'Usia kehamilan saat imunisasi tidak sesuai perhitungan. Periksa kembali HPHT dan tanggal pemberian (perkiraan: '.$pregnancyAge.')'
@@ -89,6 +97,15 @@ class StoreIbuImmunizationRequest extends FormRequest
                 if ($givenDate && $nextDate
                     && Carbon::parse($nextDate)->lt(Carbon::parse($givenDate))) {
                     $validator->errors()->add('tanggal_imunisasi_berikutnya', 'Tanggal imunisasi berikutnya tidak boleh lebih awal daripada tanggal pemberian.');
+                }
+
+                $dose = trim((string) $this->input('dosis'));
+                if ($dose !== '' && IbuImmunization::query()
+                    ->where('ibu_hamil_id', $this->integer('ibu_hamil_id'))
+                    ->where('nama_imunisasi', $this->input('nama_imunisasi'))
+                    ->where('dosis', $dose)
+                    ->exists()) {
+                    $validator->errors()->add('dosis', 'Dosis imunisasi ini sudah tercatat untuk ibu tersebut.');
                 }
             },
         ];
@@ -113,11 +130,14 @@ class StoreIbuImmunizationRequest extends FormRequest
             'nama_imunisasi.max' => 'Nama imunisasi maksimal 100 karakter.',
             'jenis_imunisasi.required' => 'Jenis imunisasi wajib diisi.',
             'jenis_imunisasi.max' => 'Jenis imunisasi maksimal 50 karakter.',
+            'dosis.max' => 'Dosis imunisasi maksimal 50 karakter.',
             'tanggal_pemberian.date' => 'Tanggal pemberian harus berupa tanggal yang valid.',
             'tanggal_pemberian.before_or_equal' => 'Tanggal pemberian tidak boleh melebihi tanggal hari ini.',
             'usia_kehamilan_saat_imunisasi.max' => 'Usia kehamilan saat imunisasi maksimal 50 karakter.',
             'lokasi_pemberian.max' => 'Lokasi pemberian maksimal 100 karakter.',
             'tanggal_imunisasi_berikutnya.date' => 'Tanggal imunisasi berikutnya harus berupa tanggal yang valid.',
+            'tanggal_jadwal.date' => 'Tanggal jadwal harus berupa tanggal yang valid.',
+            'pengingat_hari.in' => 'Pilihan pengingat harus 7, 3, 1, atau 0 hari sebelum jadwal.',
             'status.required' => 'Status imunisasi wajib dipilih.',
             'status.in' => 'Status imunisasi tidak valid.',
             'catatan.string' => 'Catatan harus berupa teks.',

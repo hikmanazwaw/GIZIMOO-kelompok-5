@@ -126,6 +126,38 @@ class ImmunizationController extends Controller
             ->with('success', 'Riwayat imunisasi berhasil diperbarui.');
     }
 
+    public function markGiven(Immunization $immunization): RedirectResponse
+    {
+        if ($immunization->status === 'Sudah Diberikan' || $immunization->tanggal_pemberian !== null) {
+            return redirect()
+                ->route('reminders.index', ['tab' => 'balita'])
+                ->with('error', 'Riwayat imunisasi ini sudah ditandai diberikan.');
+        }
+
+        if ($immunization->tanggal_jadwal === null && $immunization->tanggal_imunisasi_berikutnya === null) {
+            return redirect()
+                ->route('reminders.index', ['tab' => 'balita'])
+                ->with('error', 'Jadwal imunisasi belum memiliki tanggal pelaksanaan.');
+        }
+
+        $immunization->loadMissing('balita');
+        $attributes = [
+            'tanggal_pemberian' => today()->toDateString(),
+            'status' => 'Sudah Diberikan',
+        ];
+
+        if ($immunization->usia_pemberian === null && $immunization->balita !== null) {
+            $age = $immunization->balita->tanggal_lahir->diff(today());
+            $attributes['usia_pemberian'] = sprintf('%d bulan', ($age->y * 12) + $age->m);
+        }
+
+        $immunization->update($attributes);
+
+        return redirect()
+            ->route('reminders.index', ['tab' => 'balita'])
+            ->with('success', 'Imunisasi balita ditandai sudah diberikan.');
+    }
+
     /**
      * Remove the specified resource from storage.
      */

@@ -8,6 +8,7 @@ use App\Http\Controllers\IbuHamilController;
 use App\Http\Controllers\IbuImmunizationController;
 use App\Http\Controllers\ImmunizationController;
 use App\Http\Controllers\MonitoringController;
+use App\Http\Controllers\ReminderController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -19,6 +20,9 @@ Route::view('/features', 'features')->name('features');
 
 Route::get('/pemantauan', [MonitoringController::class, 'index'])->name('monitoring.index');
 Route::get('/pemantauan/imunisasi', [MonitoringController::class, 'immunizations'])->name('monitoring.immunizations');
+Route::get('/pengingat', [ReminderController::class, 'index'])->name('reminders.index');
+Route::post('/pengingat/balita/{immunization}/sudah-diberikan', [ImmunizationController::class, 'markGiven'])->name('immunizations.mark-given');
+Route::post('/pengingat/ibu/{ibu_immunization}/sudah-diberikan', [IbuImmunizationController::class, 'markGiven'])->name('ibu-immunizations.mark-given');
 
 Route::resource('balita', BalitaController::class)->parameters([
     'balita' => 'balita',

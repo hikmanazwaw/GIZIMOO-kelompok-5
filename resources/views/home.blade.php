@@ -639,9 +639,9 @@
                         <article class="service-card">
                             <span class="service-number">02 / PENGINGAT</span>
                             <div class="feature-icon"><i class="bi bi-calendar2-check"></i></div>
-                            <h3>Jadwal imunisasi balita</h3>
-                            <p>Simpan jadwal imunisasi dan terima pengingat agar keluarga dapat bersiap untuk kunjungan berikutnya.</p>
-                            <a class="service-link" href="#contact">Lihat cara kerja <i class="bi bi-arrow-right"></i></a>
+                            <h3>Jadwal Imunisasi Balita dan Ibu Hamil</h3>
+                            <p>Bantu orang tua dan ibu hamil memantau jadwal imunisasi, vaksinasi, serta pengingat layanan kesehatan agar tidak melewatkan jadwal penting.</p>
+                            <a class="service-link" href="{{ route('reminders.index') }}">Lihat Pengingat <i class="bi bi-arrow-right"></i></a>
                         </article>
                     </div>
                     <div class="col-md-6 col-lg-4">

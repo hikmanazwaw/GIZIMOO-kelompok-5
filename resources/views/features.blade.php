@@ -112,8 +112,10 @@
                             <li><i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i>Pengelolaan tanggal jadwal dan status pemberian.</li>
                             <li><i class="bi bi-check-circle-fill text-success me-2" aria-hidden="true"></i>Riwayat pemberian imunisasi.</li>
                         </ul>
-                        <div class="alert alert-light border mb-0" role="note">
-                            Pengingat otomatis untuk jadwal imunisasi berikutnya belum tersedia di dashboard saat ini.
+                        <div class="alert alert-success border mb-0" role="note">
+                            Kelola jadwal, pengingat sebelum pelaksanaan, status, dan riwayat imunisasi dari
+                            <a href="{{ route('reminders.index') }}" class="alert-link">halaman Pengingat</a>.
+                            Jadwal vaksinasi ibu mengikuti rekomendasi tenaga kesehatan.
                         </div>
                     </div>
                 </article>

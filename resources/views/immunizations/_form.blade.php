@@ -43,7 +43,12 @@
     <div class="row">
         <div class="col-md-6 mb-3">
             <label for="nama_imunisasi" class="form-label">Nama Imunisasi</label>
-            <input type="text" class="form-control @error('nama_imunisasi') is-invalid @enderror" id="nama_imunisasi" name="nama_imunisasi" value="{{ old('nama_imunisasi', $immunization?->nama_imunisasi) }}" maxlength="100" required>
+            <input type="text" class="form-control @error('nama_imunisasi') is-invalid @enderror" id="nama_imunisasi" name="nama_imunisasi" list="child-vaccines" value="{{ old('nama_imunisasi', $immunization?->nama_imunisasi) }}" maxlength="100" required>
+            <datalist id="child-vaccines">
+                @foreach (['Hepatitis B (HB0)', 'BCG', 'Polio', 'DPT-HB-Hib', 'PCV', 'Rotavirus', 'IPV', 'MR'] as $vaccine)
+                    <option value="{{ $vaccine }}">
+                @endforeach
+            </datalist>
             @error('nama_imunisasi')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -55,6 +60,14 @@
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
         </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="dosis" class="form-label">Dosis <span class="text-secondary">(opsional)</span></label>
+        <input type="text" class="form-control @error('dosis') is-invalid @enderror" id="dosis" name="dosis" value="{{ old('dosis', $immunization?->dosis) }}" maxlength="50" placeholder="Contoh: Dosis 1, Booster">
+        @error('dosis')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
     </div>
 
     <div class="row">
@@ -86,6 +99,29 @@
             <label for="tanggal_imunisasi_berikutnya" class="form-label">Tanggal Imunisasi Berikutnya</label>
             <input type="date" class="form-control @error('tanggal_imunisasi_berikutnya') is-invalid @enderror" id="tanggal_imunisasi_berikutnya" name="tanggal_imunisasi_berikutnya" value="{{ old('tanggal_imunisasi_berikutnya', $immunization?->tanggal_imunisasi_berikutnya?->format('Y-m-d')) }}">
             @error('tanggal_imunisasi_berikutnya')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-6 mb-3">
+            <label for="tanggal_jadwal" class="form-label">Tanggal Pelaksanaan Jadwal</label>
+            <input type="date" class="form-control @error('tanggal_jadwal') is-invalid @enderror" id="tanggal_jadwal" name="tanggal_jadwal" value="{{ old('tanggal_jadwal', $immunization?->tanggal_jadwal?->format('Y-m-d')) }}">
+            <small class="text-secondary">Gunakan jadwal imunisasi nasional dan riwayat pemberian anak.</small>
+            @error('tanggal_jadwal')
+                <div class="invalid-feedback">{{ $message }}</div>
+            @enderror
+        </div>
+        <div class="col-md-6 mb-3">
+            <label for="pengingat_hari" class="form-label">Pengingat Sebelum Jadwal</label>
+            <select class="form-select @error('pengingat_hari') is-invalid @enderror" id="pengingat_hari" name="pengingat_hari">
+                <option value="">Tanpa pengingat</option>
+                @foreach ([7 => '7 hari sebelum', 3 => '3 hari sebelum', 1 => '1 hari sebelum', 0 => 'Pada hari pelaksanaan'] as $days => $label)
+                    <option value="{{ $days }}" @selected((string) old('pengingat_hari', $immunization?->pengingat_hari) === (string) $days)>{{ $label }}</option>
+                @endforeach
+            </select>
+            @error('pengingat_hari')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
         </div>

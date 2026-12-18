@@ -20,10 +20,13 @@ class Immunization extends Model
         'balita_id',
         'nama_imunisasi',
         'jenis_imunisasi',
+        'dosis',
         'tanggal_pemberian',
         'usia_pemberian',
         'lokasi_pemberian',
         'tanggal_imunisasi_berikutnya',
+        'tanggal_jadwal',
+        'pengingat_hari',
         'status',
         'catatan',
     ];
@@ -36,6 +39,8 @@ class Immunization extends Model
         return [
             'tanggal_pemberian' => 'date',
             'tanggal_imunisasi_berikutnya' => 'date',
+            'tanggal_jadwal' => 'date',
+            'pengingat_hari' => 'integer',
         ];
     }
 
