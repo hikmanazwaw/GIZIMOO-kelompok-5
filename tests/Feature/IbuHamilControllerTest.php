@@ -110,11 +110,11 @@ class IbuHamilControllerTest extends TestCase
         $this->assertModelMissing($ibuHamil);
     }
 
-    public function test_database_seeder_creates_exactly_six_ibu_hamil_with_consistent_dates(): void
+    public function test_database_seeder_creates_exactly_seven_ibu_hamil_with_consistent_dates(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('ibu_hamils', 6);
+        $this->assertDatabaseCount('ibu_hamils', 7);
 
         foreach (IbuHamil::query()->get() as $ibuHamil) {
             $this->assertMatchesRegularExpression('/^\d{16}$/', $ibuHamil->nik_ibu);

@@ -54,6 +54,118 @@
         </div>
     </div>
 
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-5 mb-3">
+        <div>
+            <h2 class="h4 mb-1">Riwayat Pemantauan Gizi</h2>
+            <p class="text-secondary mb-0">Catatan pemeriksaan {{ $ibuHamil->nama_ibu }}.</p>
+        </div>
+        <a href="{{ route('ibu-growth-records.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Catatan
+        </a>
+    </div>
+
+    <section class="card page-card">
+        <div class="card-body p-3 p-lg-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Tanggal Pemeriksaan</th>
+                            <th>Usia Kehamilan</th>
+                            <th>Berat Badan</th>
+                            <th>LiLA</th>
+                            <th>TTD</th>
+                            <th>Status Gizi</th>
+                            <th>Catatan</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($ibuHamil->ibuGrowthRecords as $record)
+                            <tr>
+                                <td class="text-nowrap">{{ $record->tanggal_pemeriksaan->format('d-m-Y') }}</td>
+                                <td>{{ $record->usia_kehamilan ?: '-' }}</td>
+                                <td>{{ number_format((float) $record->berat_badan, 2, ',', '.') }} kg</td>
+                                <td>{{ number_format((float) $record->lingkar_lengan_atas, 1, ',', '.') }} cm</td>
+                                <td>{{ $record->pemberian_ttd_text }}</td>
+                                <td>
+                                    @if ($record->status_gizi === 'Normal')
+                                        <span class="badge text-bg-success">{{ $record->status_gizi }}</span>
+                                    @elseif ($record->status_gizi === 'Risiko KEK')
+                                        <span class="badge text-bg-warning">{{ $record->status_gizi }}</span>
+                                    @else
+                                        <span class="badge text-bg-danger">{{ $record->status_gizi }}</span>
+                                    @endif
+                                </td>
+                                <td>{{ $record->catatan ?: '-' }}</td>
+                                <td class="text-end">
+                                    <a href="{{ route('ibu-growth-records.show', $record) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="8" class="text-center text-secondary py-4">Belum ada catatan pemantauan gizi.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-5 mb-3">
+        <div>
+            <h2 class="h4 mb-1">Riwayat Imunisasi Ibu</h2>
+            <p class="text-secondary mb-0">Riwayat pemberian dan jadwal imunisasi {{ $ibuHamil->nama_ibu }}.</p>
+        </div>
+        <a href="{{ route('ibu-immunizations.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
+            <i class="bi bi-plus-lg me-1"></i> Tambah Imunisasi
+        </a>
+    </div>
+
+    <section class="card page-card">
+        <div class="card-body p-3 p-lg-4">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Imunisasi</th>
+                            <th>Jenis</th>
+                            <th>Tanggal Pemberian</th>
+                            <th>Usia Kehamilan</th>
+                            <th>Jadwal Berikutnya</th>
+                            <th>Status</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse ($ibuHamil->immunizations as $immunization)
+                            <tr>
+                                <td>{{ $immunization->nama_imunisasi }}</td>
+                                <td>{{ $immunization->jenis_imunisasi }}</td>
+                                <td class="text-nowrap">{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
+                                <td>{{ $immunization->usia_kehamilan_saat_imunisasi ?: '-' }}</td>
+                                <td class="text-nowrap">{{ $immunization->tanggal_imunisasi_berikutnya?->format('d-m-Y') ?? '-' }}</td>
+                                <td>
+                                    @if ($immunization->status === 'Sudah Diberikan')
+                                        <span class="badge text-bg-success">{{ $immunization->status }}</span>
+                                    @elseif ($immunization->status === 'Terjadwal')
+                                        <span class="badge text-bg-primary">{{ $immunization->status }}</span>
+                                    @else
+                                        <span class="badge text-bg-danger">{{ $immunization->status }}</span>
+                                    @endif
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ route('ibu-immunizations.show', $immunization) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
+                                </td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="text-center text-secondary py-4">Belum ada riwayat imunisasi ibu.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
     <form action="{{ route('ibu-hamils.destroy', $ibuHamil) }}" method="POST" class="mt-4" onsubmit="return confirm('Yakin ingin menghapus data ibu hamil ini?')">
         @csrf @method('DELETE')
         <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i> Hapus</button>

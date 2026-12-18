@@ -69,6 +69,7 @@
                             <th>LiLA (cm)</th>
                             <th>TTD</th>
                             <th>Status Gizi</th>
+                            <th>Catatan</th>
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
@@ -92,6 +93,7 @@
                                         <span class="badge bg-danger">{{ $record->status_gizi }}</span>
                                     @endif
                                 </td>
+                                <td class="text-secondary" style="max-width: 240px">{{ $record->catatan ?: '-' }}</td>
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
                                         <a href="{{ route('ibu-growth-records.show', $record) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan gizi {{ $record->ibuHamil->nama_ibu }}">
@@ -112,7 +114,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="text-center text-secondary py-5">Data catatan gizi ibu hamil tidak ditemukan.</td>
+                                <td colspan="11" class="text-center text-secondary py-5">Data catatan gizi ibu hamil tidak ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>

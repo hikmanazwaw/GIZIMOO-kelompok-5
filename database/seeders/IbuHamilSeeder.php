@@ -12,7 +12,13 @@ class IbuHamilSeeder extends Seeder
      */
     public function run(): void
     {
-        IbuHamil::query()->delete();
-        IbuHamil::factory()->count(6)->create();
+        $ibuHamilsToCreate = max(0, 7 - IbuHamil::query()->count());
+
+        if ($ibuHamilsToCreate > 0) {
+            IbuHamil::factory()
+                ->count($ibuHamilsToCreate)
+                ->state(['status_kehamilan' => 'Hamil'])
+                ->create();
+        }
     }
 }

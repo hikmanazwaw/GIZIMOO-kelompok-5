@@ -23,10 +23,17 @@ class GrowthRecordSeeder extends Seeder
             throw new RuntimeException('Seeder Catatan Gizi memerlukan data Balita yang sudah tersedia.');
         }
 
-        for ($index = 0; $index < $recordsToCreate; $index++) {
-            GrowthRecord::factory()
-                ->for($balitas[$index % $balitas->count()])
-                ->create();
+        foreach ($balitas as $balita) {
+            if ($recordsToCreate === 0) {
+                break;
+            }
+
+            if ($balita->growthRecords()->exists()) {
+                continue;
+            }
+
+            GrowthRecord::factory()->for($balita)->create();
+            $recordsToCreate--;
         }
     }
 }

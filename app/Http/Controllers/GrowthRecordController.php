@@ -16,6 +16,8 @@ class GrowthRecordController extends Controller
     public function index(Request $request): View
     {
         $search = $request->string('search')->trim()->toString();
+        $status = $request->string('status')->toString();
+        $statuses = ['Gizi baik', 'Gizi kurang', 'Gizi buruk', 'Gizi lebih'];
 
         $growthRecords = GrowthRecord::query()
             ->with('balita')
@@ -27,12 +29,15 @@ class GrowthRecordController extends Controller
                     })->orWhereDate('tanggal_pemeriksaan', $search);
                 });
             })
+            ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
+                $query->where('status_gizi', $status);
+            })
             ->latest('tanggal_pemeriksaan')
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
-        return view('growth_records.index', compact('growthRecords', 'search'));
+        return view('growth_records.index', compact('growthRecords', 'search', 'status', 'statuses'));
     }
 
     public function create(Request $request): View

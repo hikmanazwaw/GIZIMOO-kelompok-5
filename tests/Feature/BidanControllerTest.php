@@ -197,15 +197,15 @@ class BidanControllerTest extends TestCase
         Storage::disk('public')->assertMissing($foto);
     }
 
-    public function test_database_seeder_creates_exactly_six_bidans_with_unique_identifiers(): void
+    public function test_database_seeder_creates_exactly_two_bidans_with_unique_identifiers(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertDatabaseCount('bidans', 6);
-        $this->assertSame(6, Bidan::query()->distinct()->count('nomor_str'));
-        $this->assertSame(6, Bidan::query()->distinct()->count('nomor_sipb'));
-        $this->assertSame(6, Bidan::query()->distinct()->count('email'));
-        $this->assertSame(4, Bidan::query()->where('status_aktif', 'Aktif')->count());
+        $this->assertDatabaseCount('bidans', 2);
+        $this->assertSame(2, Bidan::query()->distinct()->count('nomor_str'));
+        $this->assertSame(2, Bidan::query()->distinct()->count('nomor_sipb'));
+        $this->assertSame(2, Bidan::query()->distinct()->count('email'));
+        $this->assertSame(2, Bidan::query()->where('status_aktif', 'Aktif')->count());
     }
 
     /**

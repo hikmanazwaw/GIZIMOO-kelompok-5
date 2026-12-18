@@ -47,8 +47,15 @@ class ImmunizationSeeder extends Seeder
         $locations = ['Posyandu Melati', 'Puskesmas Kecamatan', 'Klinik Anak Sejahtera'];
         $statuses = ['Sudah Diberikan', 'Sudah Diberikan', 'Sudah Diberikan', 'Terjadwal', 'Terlambat'];
 
-        for ($index = 0; $index < $recordsToCreate; $index++) {
-            $balita = $balitas[$index % $balitas->count()];
+        foreach ($balitas as $index => $balita) {
+            if ($recordsToCreate === 0) {
+                break;
+            }
+
+            if ($balita->immunizations()->exists()) {
+                continue;
+            }
+
             [$name, $type, $ageMonths] = $vaccines[$index];
             $status = $statuses[$index % count($statuses)];
             $birthDate = Carbon::parse($balita->tanggal_lahir);
@@ -82,6 +89,7 @@ class ImmunizationSeeder extends Seeder
                     'Jadwal imunisasi berikutnya perlu dipantau pada kunjungan posyandu.',
                 ][$index % 4],
             ]);
+            $recordsToCreate--;
         }
     }
 
