@@ -6,10 +6,12 @@ use App\Http\Requests\StoreImmunizationRequest;
 use App\Http\Requests\UpdateImmunizationRequest;
 use App\Models\Balita;
 use App\Models\Immunization;
+use App\Models\ImmunizationSchedule;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 
 class ImmunizationController extends Controller
 {
@@ -106,8 +108,26 @@ class ImmunizationController extends Controller
     {
         $balitas = $this->visibleBalitas($request)->orderBy('nama_anak')->get();
         $selectedBalitaId = $request->integer('balita_id') ?: null;
+        $selectedScheduleId = $request->integer('immunization_schedule_id') ?: null;
+        $schedules = ImmunizationSchedule::query()
+            ->where('is_active', true)
+            ->whereHas('immunizationType', fn (Builder $query) => $query->where('category', 'balita'))
+            ->with('immunizationType')
+            ->orderBy('sort_order')
+            ->get();
+        $selectedSchedule = $schedules->firstWhere('id', $selectedScheduleId);
+        $selectedBalita = $balitas->firstWhere('id', $selectedBalitaId);
+        $suggestedScheduleDate = $selectedSchedule !== null && $selectedBalita !== null
+            ? $this->scheduleDate($selectedBalita, $selectedSchedule)
+            : null;
 
-        return view('immunizations.create', compact('balitas', 'selectedBalitaId'));
+        return view('immunizations.create', compact(
+            'balitas',
+            'selectedBalitaId',
+            'selectedScheduleId',
+            'schedules',
+            'suggestedScheduleDate',
+        ));
     }
 
     /**
@@ -118,6 +138,7 @@ class ImmunizationController extends Controller
         $data = $request->validated();
         $balita = Balita::query()->findOrFail($data['balita_id']);
         $this->authorize('create', [Immunization::class, $balita]);
+        $data = $this->applyScheduleAttributes($data);
         $immunization = Immunization::create($data);
 
         return redirect()
@@ -142,9 +163,27 @@ class ImmunizationController extends Controller
     {
         $balitas = $this->visibleBalitas($request)->orderBy('nama_anak')->get();
         $selectedBalitaId = $immunization->balita_id;
+        $selectedScheduleId = $immunization->immunization_schedule_id;
+        $schedules = ImmunizationSchedule::query()
+            ->where(function (Builder $query) use ($selectedScheduleId): void {
+                $query->where('is_active', true)
+                    ->when($selectedScheduleId !== null, fn (Builder $scheduleQuery) => $scheduleQuery->orWhereKey($selectedScheduleId));
+            })
+            ->whereHas('immunizationType', fn (Builder $query) => $query->where('category', 'balita'))
+            ->with('immunizationType')
+            ->orderBy('sort_order')
+            ->get();
         $immunization->load('balita');
+        $suggestedScheduleDate = null;
 
-        return view('immunizations.edit', compact('immunization', 'balitas', 'selectedBalitaId'));
+        return view('immunizations.edit', compact(
+            'immunization',
+            'balitas',
+            'selectedBalitaId',
+            'selectedScheduleId',
+            'schedules',
+            'suggestedScheduleDate',
+        ));
     }
 
     /**
@@ -155,6 +194,7 @@ class ImmunizationController extends Controller
         $data = $request->validated();
         $balita = Balita::query()->findOrFail($data['balita_id']);
         $this->authorize('create', [Immunization::class, $balita]);
+        $data = $this->applyScheduleAttributes($data);
 
         if (! $immunization->update($data)) {
             return back()
@@ -228,5 +268,38 @@ class ImmunizationController extends Controller
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ));
+    }
+
+    /**
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function applyScheduleAttributes(array $data): array
+    {
+        if (empty($data['immunization_schedule_id'])) {
+            return $data;
+        }
+
+        $schedule = ImmunizationSchedule::query()
+            ->with('immunizationType')
+            ->findOrFail($data['immunization_schedule_id']);
+        $data['nama_imunisasi'] = $schedule->record_name;
+        $data['jenis_imunisasi'] = $schedule->record_type;
+        $data['dosis'] = $schedule->dose;
+
+        return $data;
+    }
+
+    private function scheduleDate(Balita $balita, ImmunizationSchedule $schedule): Carbon
+    {
+        $date = $balita->tanggal_lahir->copy();
+
+        return match ($schedule->age_unit) {
+            'jam' => $date->addHours($schedule->age_value),
+            'hari' => $date->addDays($schedule->age_value),
+            'minggu' => $date->addWeeks($schedule->age_value),
+            'bulan' => $date->addMonthsNoOverflow($schedule->age_value),
+            'tahun' => $date->addYearsNoOverflow($schedule->age_value),
+        };
     }
 }

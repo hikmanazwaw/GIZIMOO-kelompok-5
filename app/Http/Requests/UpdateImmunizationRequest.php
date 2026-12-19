@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Balita;
 use App\Models\Immunization;
+use App\Models\ImmunizationSchedule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Validator;
@@ -27,6 +28,7 @@ class UpdateImmunizationRequest extends FormRequest
     {
         return [
             'balita_id' => ['required', 'exists:balitas,id'],
+            'immunization_schedule_id' => ['nullable', 'integer', 'exists:immunization_schedules,id'],
             'nama_imunisasi' => ['required', 'string', 'max:100'],
             'jenis_imunisasi' => ['required', 'string', 'max:50'],
             'dosis' => ['nullable', 'string', 'max:50'],
@@ -48,12 +50,16 @@ class UpdateImmunizationRequest extends FormRequest
     {
         return [
             function (Validator $validator): void {
-                if ($validator->errors()->hasAny(['balita_id', 'dosis', 'tanggal_pemberian', 'tanggal_imunisasi_berikutnya', 'tanggal_jadwal', 'status'])) {
+                if ($validator->errors()->hasAny(['balita_id', 'dosis', 'tanggal_pemberian', 'tanggal_imunisasi_berikutnya', 'tanggal_jadwal', 'status', 'immunization_schedule_id'])) {
                     return;
                 }
 
                 $status = (string) $this->input('status');
                 $balita = Balita::query()->find($this->integer('balita_id'));
+                $scheduleId = $this->integer('immunization_schedule_id') ?: null;
+                $schedule = $scheduleId === null
+                    ? null
+                    : ImmunizationSchedule::query()->with('immunizationType')->find($scheduleId);
                 $givenDate = $this->input('tanggal_pemberian');
                 $nextDate = $this->input('tanggal_imunisasi_berikutnya');
                 $scheduledDate = $this->input('tanggal_jadwal') ?: $nextDate;
@@ -93,10 +99,10 @@ class UpdateImmunizationRequest extends FormRequest
                     $validator->errors()->add('tanggal_imunisasi_berikutnya', 'Tanggal imunisasi berikutnya tidak boleh sebelum tanggal pemberian.');
                 }
 
-                $dose = trim((string) $this->input('dosis'));
+                $dose = trim((string) ($schedule?->dose ?? $this->input('dosis')));
                 $duplicateDoseQuery = Immunization::query()
                     ->where('balita_id', $this->integer('balita_id'))
-                    ->where('nama_imunisasi', $this->input('nama_imunisasi'))
+                    ->where('nama_imunisasi', $schedule?->record_name ?? $this->input('nama_imunisasi'))
                     ->where('dosis', $dose);
                 $currentImmunization = $this->route('immunization');
 
@@ -106,6 +112,29 @@ class UpdateImmunizationRequest extends FormRequest
 
                 if ($dose !== '' && $duplicateDoseQuery->exists()) {
                     $validator->errors()->add('dosis', 'Dosis imunisasi ini sudah tercatat untuk balita tersebut.');
+                }
+
+                if ($scheduleId !== null) {
+                    $currentScheduleId = $currentImmunization instanceof Immunization
+                        ? $currentImmunization->immunization_schedule_id
+                        : null;
+
+                    if (($schedule?->is_active !== true && (int) $currentScheduleId !== $scheduleId)
+                        || $schedule?->immunizationType?->category !== 'balita') {
+                        $validator->errors()->add('immunization_schedule_id', 'Jadwal yang dipilih tidak aktif atau bukan jadwal imunisasi balita.');
+                    } else {
+                        $duplicateScheduleQuery = Immunization::query()
+                            ->where('balita_id', $this->integer('balita_id'))
+                            ->where('immunization_schedule_id', $scheduleId);
+
+                        if ($currentImmunization instanceof Immunization) {
+                            $duplicateScheduleQuery->whereKeyNot($currentImmunization->getKey());
+                        }
+
+                        if ($duplicateScheduleQuery->exists()) {
+                            $validator->errors()->add('immunization_schedule_id', 'Jadwal dosis ini sudah tercatat untuk balita tersebut.');
+                        }
+                    }
                 }
             },
         ];

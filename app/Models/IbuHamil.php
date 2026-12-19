@@ -105,6 +105,11 @@ class IbuHamil extends Model
         return $this->hasMany(IbuImmunization::class);
     }
 
+    public function maternalTetanusStatuses(): HasMany
+    {
+        return $this->hasMany(MaternalTetanusStatus::class)->latest('screened_at');
+    }
+
     public function posyandu(): BelongsTo
     {
         return $this->belongsTo(Posyandu::class);

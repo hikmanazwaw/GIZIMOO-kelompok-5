@@ -1,6 +1,8 @@
 @php
     $selectedId = (string) old('balita_id', $selectedBalitaId ?? $immunization?->balita_id ?? '');
     $selectedBalita = $balitas->first(fn ($balita) => (string) $balita->id === $selectedId);
+    $selectedScheduleValue = (string) old('immunization_schedule_id', $selectedScheduleId ?? $immunization?->immunization_schedule_id ?? '');
+    $selectedSchedule = $schedules->first(fn ($schedule) => (string) $schedule->id === $selectedScheduleValue);
 @endphp
 
 <form action="{{ $formAction }}" method="POST">
@@ -31,6 +33,28 @@
         @enderror
     </div>
 
+    <div class="mb-3">
+        <label for="immunization_schedule_id" class="form-label">Jadwal Acuan <span class="text-secondary">(opsional)</span></label>
+        <select class="form-select @error('immunization_schedule_id') is-invalid @enderror" id="immunization_schedule_id" name="immunization_schedule_id">
+            <option value="">Catatan tanpa jadwal acuan</option>
+            @foreach ($schedules as $schedule)
+                <option
+                    value="{{ $schedule->id }}"
+                    data-name="{{ $schedule->record_name }}"
+                    data-type="{{ $schedule->record_type }}"
+                    data-dose="{{ $schedule->dose }}"
+                    @selected($selectedScheduleValue === (string) $schedule->id)
+                >
+                    {{ $schedule->record_name }} — dosis {{ $schedule->dose }} ({{ $schedule->age_value }} {{ $schedule->age_unit }}, {{ $schedule->region }})
+                </option>
+            @endforeach
+        </select>
+        <small class="text-secondary">Memilih jadwal mengaitkan riwayat ini dengan konfigurasi yang berlaku; tanggal pelaksanaan tetap perlu dikonfirmasi.</small>
+        @error('immunization_schedule_id')
+            <div class="invalid-feedback">{{ $message }}</div>
+        @enderror
+    </div>
+
     <div id="balita-info" class="alert alert-info {{ $selectedBalita ? '' : 'd-none' }}">
         <strong>Identitas balita</strong>
         <div>Nama: <span data-balita-name>{{ $selectedBalita?->nama_anak }}</span></div>
@@ -43,7 +67,7 @@
     <div class="row">
         <div class="col-md-6 mb-3">
             <label for="nama_imunisasi" class="form-label">Nama Imunisasi</label>
-            <input type="text" class="form-control @error('nama_imunisasi') is-invalid @enderror" id="nama_imunisasi" name="nama_imunisasi" list="child-vaccines" value="{{ old('nama_imunisasi', $immunization?->nama_imunisasi) }}" maxlength="100" required>
+            <input type="text" class="form-control @error('nama_imunisasi') is-invalid @enderror" id="nama_imunisasi" name="nama_imunisasi" list="child-vaccines" value="{{ old('nama_imunisasi', $selectedSchedule?->record_name ?? $immunization?->nama_imunisasi) }}" maxlength="100" required>
             <datalist id="child-vaccines">
                 @foreach (['Hepatitis B (HB0)', 'BCG', 'Polio', 'DPT-HB-Hib', 'PCV', 'Rotavirus', 'IPV', 'MR'] as $vaccine)
                     <option value="{{ $vaccine }}">
@@ -55,7 +79,7 @@
         </div>
         <div class="col-md-6 mb-3">
             <label for="jenis_imunisasi" class="form-label">Jenis Imunisasi</label>
-            <input type="text" class="form-control @error('jenis_imunisasi') is-invalid @enderror" id="jenis_imunisasi" name="jenis_imunisasi" value="{{ old('jenis_imunisasi', $immunization?->jenis_imunisasi) }}" maxlength="50" placeholder="Dasar, Lanjutan, atau Tambahan" required>
+            <input type="text" class="form-control @error('jenis_imunisasi') is-invalid @enderror" id="jenis_imunisasi" name="jenis_imunisasi" value="{{ old('jenis_imunisasi', $selectedSchedule?->record_type ?? $immunization?->jenis_imunisasi) }}" maxlength="50" placeholder="Dasar, Lanjutan, atau Tambahan" required>
             @error('jenis_imunisasi')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
@@ -64,7 +88,7 @@
 
     <div class="mb-3">
         <label for="dosis" class="form-label">Dosis <span class="text-secondary">(opsional)</span></label>
-        <input type="text" class="form-control @error('dosis') is-invalid @enderror" id="dosis" name="dosis" value="{{ old('dosis', $immunization?->dosis) }}" maxlength="50" placeholder="Contoh: Dosis 1, Booster">
+        <input type="text" class="form-control @error('dosis') is-invalid @enderror" id="dosis" name="dosis" value="{{ old('dosis', $selectedSchedule?->dose ?? $immunization?->dosis) }}" maxlength="50" placeholder="Contoh: Dosis 1, Booster">
         @error('dosis')
             <div class="invalid-feedback">{{ $message }}</div>
         @enderror
@@ -107,7 +131,7 @@
     <div class="row">
         <div class="col-md-6 mb-3">
             <label for="tanggal_jadwal" class="form-label">Tanggal Pelaksanaan Jadwal</label>
-            <input type="date" class="form-control @error('tanggal_jadwal') is-invalid @enderror" id="tanggal_jadwal" name="tanggal_jadwal" value="{{ old('tanggal_jadwal', $immunization?->tanggal_jadwal?->format('Y-m-d')) }}">
+            <input type="date" class="form-control @error('tanggal_jadwal') is-invalid @enderror" id="tanggal_jadwal" name="tanggal_jadwal" value="{{ old('tanggal_jadwal', $immunization?->tanggal_jadwal?->format('Y-m-d') ?? $suggestedScheduleDate?->format('Y-m-d')) }}">
             <small class="text-secondary">Gunakan jadwal imunisasi nasional dan riwayat pemberian anak.</small>
             @error('tanggal_jadwal')
                 <div class="invalid-feedback">{{ $message }}</div>
@@ -155,6 +179,22 @@
 </form>
 
 <script>
+    const scheduleSelect = document.getElementById('immunization_schedule_id');
+    const vaccineNameInput = document.getElementById('nama_imunisasi');
+    const vaccineTypeInput = document.getElementById('jenis_imunisasi');
+    const vaccineDoseInput = document.getElementById('dosis');
+
+    function updateScheduleDetails() {
+        const selectedOption = scheduleSelect.options[scheduleSelect.selectedIndex];
+        if (!selectedOption.value) {
+            return;
+        }
+
+        vaccineNameInput.value = selectedOption.dataset.name;
+        vaccineTypeInput.value = selectedOption.dataset.type;
+        vaccineDoseInput.value = selectedOption.dataset.dose;
+    }
+
     const balitaSelect = document.getElementById('balita_id');
     const givenDateInput = document.getElementById('tanggal_pemberian');
     const balitaInfo = document.getElementById('balita-info');
@@ -194,5 +234,9 @@
 
     balitaSelect.addEventListener('change', updateBalitaInfo);
     givenDateInput.addEventListener('change', updateAgeAtImmunization);
+    scheduleSelect.addEventListener('change', updateScheduleDetails);
     updateBalitaInfo();
+    @if ($selectedSchedule)
+        updateScheduleDetails();
+    @endif
 </script>

@@ -89,13 +89,24 @@ class MonitoringController extends Controller
 
     public function immunizations(Request $request): View
     {
-        $search = $request->string('search')->trim()->toString();
-        $status = $request->string('status')->toString();
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'status' => ['nullable', 'in:Sudah Diberikan,Terjadwal,Terlambat'],
+            'category' => ['nullable', 'in:balita,ibu'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $status = $filters['status'] ?? '';
+        $category = $filters['category'] ?? '';
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
         $user = $request->user();
         $statuses = ['Sudah Diberikan', 'Terjadwal', 'Terlambat'];
 
         $immunizations = Immunization::query()
             ->with('balita')
+            ->when($category === 'ibu', fn (Builder $query) => $query->whereRaw('1 = 0'))
             ->whereHas('balita', fn (Builder $query) => $this->applyBalitaScope($query, $user))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
@@ -109,6 +120,8 @@ class MonitoringController extends Controller
             ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
                 $query->where('status', $status);
             })
+            ->when($from !== null, fn (Builder $query) => $query->whereDate('tanggal_pemberian', '>=', $from))
+            ->when($to !== null, fn (Builder $query) => $query->whereDate('tanggal_pemberian', '<=', $to))
             ->latest('tanggal_pemberian')
             ->latest('id')
             ->paginate(10, ['*'], 'balita_page')
@@ -116,6 +129,7 @@ class MonitoringController extends Controller
 
         $ibuImmunizations = IbuImmunization::query()
             ->with('ibuHamil')
+            ->when($category === 'balita', fn (Builder $query) => $query->whereRaw('1 = 0'))
             ->whereHas('ibuHamil', fn (Builder $query) => $this->applyIbuHamilScope($query, $user))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
@@ -129,6 +143,8 @@ class MonitoringController extends Controller
             ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
                 $query->where('status', $status);
             })
+            ->when($from !== null, fn (Builder $query) => $query->whereDate('tanggal_pemberian', '>=', $from))
+            ->when($to !== null, fn (Builder $query) => $query->whereDate('tanggal_pemberian', '<=', $to))
             ->latest('tanggal_pemberian')
             ->latest('id')
             ->paginate(10, ['*'], 'ibu_page')
@@ -139,6 +155,9 @@ class MonitoringController extends Controller
             'ibuImmunizations',
             'search',
             'status',
+            'category',
+            'from',
+            'to',
             'statuses',
         ));
     }

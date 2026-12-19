@@ -29,11 +29,27 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-4 col-md-auto d-flex gap-1">
+                <div class="col-12 col-md-3">
+                    <label for="category" class="form-label">Kategori</label>
+                    <select class="form-select" id="category" name="category">
+                        <option value="">Semua kategori</option>
+                        <option value="balita" @selected($category === 'balita')>Balita</option>
+                        <option value="ibu" @selected($category === 'ibu')>Ibu hamil</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="from" class="form-label">Dari tanggal</label>
+                    <input type="date" class="form-control" id="from" name="from" value="{{ $from }}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label for="to" class="form-label">Sampai tanggal</label>
+                    <input type="date" class="form-control" id="to" name="to" value="{{ $to }}">
+                </div>
+                <div class="col-12 col-md-auto d-flex gap-1">
                     <button type="submit" class="btn btn-outline-success">
                         <i class="bi bi-search me-1"></i> Terapkan
                     </button>
-                    @if ($search !== '' || $status !== '')
+                    @if ($search !== '' || $status !== '' || $category !== '' || $from !== null || $to !== null)
                         <a href="{{ route('monitoring.immunizations') }}" class="btn btn-outline-secondary">Reset</a>
                     @endif
                 </div>
@@ -41,6 +57,7 @@
         </div>
     </section>
 
+    @if ($category !== 'ibu')
     <section class="mb-5" aria-labelledby="child-immunizations-title">
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
             <div>
@@ -96,7 +113,9 @@
             </div>
         </div>
     </section>
+    @endif
 
+    @if ($category !== 'balita')
     <section aria-labelledby="mother-immunizations-title">
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
             <div>
@@ -154,4 +173,5 @@
             </div>
         </div>
     </section>
+    @endif
 @endsection

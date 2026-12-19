@@ -8,6 +8,9 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('ibu-hamils.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            <a href="{{ route('immunization-timelines.mother', $ibuHamil) }}" class="btn btn-outline-success">
+                <i class="bi bi-calendar2-heart me-1"></i> Jadwal Imunisasi
+            </a>
             @can('update', $ibuHamil)
                 <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-gizimoo"><i class="bi bi-pencil me-1"></i> Edit</a>
             @endcan

@@ -11,11 +11,16 @@
             <h1 class="h2 mt-3 mb-1">Detail Profil Balita</h1>
             <p class="text-secondary mb-0">Informasi lengkap {{ $balita->nama_anak }}.</p>
         </div>
-        @can('update', $balita)
-            <a href="{{ route('balita.edit', $balita) }}" class="btn btn-gizimoo">
-                <i class="bi bi-pencil me-1"></i> Ubah Profil
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('immunization-timelines.child', $balita) }}" class="btn btn-outline-success">
+                <i class="bi bi-calendar2-heart me-1"></i> Jadwal Imunisasi
             </a>
-        @endcan
+            @can('update', $balita)
+                <a href="{{ route('balita.edit', $balita) }}" class="btn btn-gizimoo">
+                    <i class="bi bi-pencil me-1"></i> Ubah Profil
+                </a>
+            @endcan
+        </div>
     </div>
 
     <section class="card page-card">

@@ -51,6 +51,7 @@ class MonitoringControllerTest extends TestCase
 
     public function test_combined_immunization_history_keeps_participant_types_separate_and_filters_records(): void
     {
+        $this->travelTo(today()->startOfDay());
         $balita = Balita::factory()->create([
             'nik_anak' => '3506014101240001',
             'nama_anak' => 'Nara Balita',
@@ -62,10 +63,12 @@ class MonitoringControllerTest extends TestCase
         Immunization::factory()->for($balita)->create([
             'nama_imunisasi' => 'BCG',
             'status' => 'Sudah Diberikan',
+            'tanggal_pemberian' => today()->subDays(7)->toDateString(),
         ]);
         IbuImmunization::factory()->for($ibuHamil)->create([
             'nama_imunisasi' => 'Td1',
             'status' => 'Terjadwal',
+            'tanggal_pemberian' => today()->subDays(30)->toDateString(),
         ]);
 
         $this->get(route('monitoring.immunizations', ['search' => 'BCG']))
@@ -86,6 +89,19 @@ class MonitoringControllerTest extends TestCase
             ->assertOk()
             ->assertSeeText('Sari Ibu')
             ->assertDontSeeText('Nara Balita');
+
+        $this->get(route('monitoring.immunizations', ['category' => 'balita']))
+            ->assertOk()
+            ->assertSeeText('Nara Balita')
+            ->assertDontSeeText('Sari Ibu');
+
+        $this->get(route('monitoring.immunizations', [
+            'from' => today()->subDays(14)->toDateString(),
+            'to' => today()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertSeeText('Nara Balita')
+            ->assertDontSeeText('Sari Ibu');
     }
 
     public function test_homepage_monitoring_service_links_to_the_dashboard(): void

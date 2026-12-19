@@ -147,6 +147,12 @@ class IbuHamilController extends Controller
      */
     public function destroy(IbuHamil $ibuHamil): RedirectResponse
     {
+        if ($ibuHamil->maternalTetanusStatuses()->exists()) {
+            return redirect()
+                ->route('ibu-hamils.show', $ibuHamil)
+                ->with('error', 'Profil tidak dapat dihapus karena masih memiliki riwayat skrining imunisasi.');
+        }
+
         if (! $ibuHamil->delete()) {
             return redirect()
                 ->route('ibu-hamils.index')

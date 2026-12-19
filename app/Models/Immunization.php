@@ -18,6 +18,7 @@ class Immunization extends Model
      */
     protected $fillable = [
         'balita_id',
+        'immunization_schedule_id',
         'nama_imunisasi',
         'jenis_imunisasi',
         'dosis',
@@ -37,6 +38,7 @@ class Immunization extends Model
     protected function casts(): array
     {
         return [
+            'immunization_schedule_id' => 'integer',
             'tanggal_pemberian' => 'date',
             'tanggal_imunisasi_berikutnya' => 'date',
             'tanggal_jadwal' => 'date',
@@ -47,6 +49,11 @@ class Immunization extends Model
     public function balita(): BelongsTo
     {
         return $this->belongsTo(Balita::class);
+    }
+
+    public function immunizationSchedule(): BelongsTo
+    {
+        return $this->belongsTo(ImmunizationSchedule::class);
     }
 
     protected function namaAnak(): Attribute
