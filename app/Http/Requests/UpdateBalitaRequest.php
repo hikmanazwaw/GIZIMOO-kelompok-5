@@ -34,6 +34,7 @@ class UpdateBalitaRequest extends FormRequest
                 'after_or_equal:'.now()->subYears(5)->toDateString(),
             ],
             'nama_ibu' => ['required', 'string', 'max:100'],
+            'posyandu_id' => ['nullable', 'exists:posyandus,id'],
         ];
     }
 

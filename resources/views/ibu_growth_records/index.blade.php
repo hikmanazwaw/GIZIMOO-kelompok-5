@@ -8,9 +8,11 @@
             <h1 class="h2 mb-1">Catatan Gizi Ibu Hamil</h1>
             <p class="text-secondary mb-0">Pantau pemeriksaan gizi, LiLA, dan pemberian TTD ibu hamil.</p>
         </div>
-        <a href="{{ route('ibu-growth-records.create') }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Catatan Gizi
-        </a>
+        @can('create', App\Models\IbuGrowthRecord::class)
+            <a href="{{ route('ibu-growth-records.create') }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Catatan Gizi
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -19,6 +21,14 @@
                 <div class="col-md">
                     <label class="visually-hidden" for="search">Cari nama ibu atau NIK</label>
                     <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Cari nama ibu atau NIK">
+                </div>
+                <div class="col-sm-6 col-md-2">
+                    <label class="visually-hidden" for="start_date">Dari tanggal pemeriksaan</label>
+                    <input type="date" class="form-control" id="start_date" name="start_date" value="{{ $startDate }}" aria-label="Dari tanggal pemeriksaan">
+                </div>
+                <div class="col-sm-6 col-md-2">
+                    <label class="visually-hidden" for="end_date">Sampai tanggal pemeriksaan</label>
+                    <input type="date" class="form-control" id="end_date" name="end_date" value="{{ $endDate }}" aria-label="Sampai tanggal pemeriksaan">
                 </div>
                 <div class="col-sm-6 col-md-auto">
                     <select class="form-select" name="status" aria-label="Filter status gizi">
@@ -50,7 +60,7 @@
                 </div>
                 <div class="col-sm-6 col-md-auto d-flex gap-1">
                     <button type="submit" class="btn btn-outline-success"><i class="bi bi-search"></i></button>
-                    @if ($search !== '' || $status !== '' || $ibuHamilId > 0 || $sort !== '')
+                    @if ($search !== '' || $status !== '' || $ibuHamilId > 0 || $sort !== '' || $startDate !== '' || $endDate !== '')
                         <a href="{{ route('ibu-growth-records.index') }}" class="btn btn-outline-secondary">Reset</a>
                     @endif
                 </div>
@@ -99,16 +109,20 @@
                                         <a href="{{ route('ibu-growth-records.show', $record) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan gizi {{ $record->ibuHamil->nama_ibu }}">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a href="{{ route('ibu-growth-records.edit', $record) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan gizi {{ $record->ibuHamil->nama_ibu }}">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form action="{{ route('ibu-growth-records.destroy', $record) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ibu hamil ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan gizi {{ $record->ibuHamil->nama_ibu }}">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @can('update', $record)
+                                            <a href="{{ route('ibu-growth-records.edit', $record) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan gizi {{ $record->ibuHamil->nama_ibu }}">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        @endcan
+                                        @can('delete', $record)
+                                            <form action="{{ route('ibu-growth-records.destroy', $record) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ibu hamil ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan gizi {{ $record->ibuHamil->nama_ibu }}">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

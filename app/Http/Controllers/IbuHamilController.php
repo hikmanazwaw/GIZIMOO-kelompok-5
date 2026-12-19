@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreIbuHamilRequest;
 use App\Http\Requests\UpdateIbuHamilRequest;
 use App\Models\IbuHamil;
+use App\Models\Posyandu;
+use App\Services\GrowthChartPresenter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,6 +15,11 @@ use Illuminate\Http\Request;
 
 class IbuHamilController extends Controller
 {
+    public function __construct(private readonly GrowthChartPresenter $chartPresenter)
+    {
+        $this->authorizeResource(IbuHamil::class, 'ibu_hamil');
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -22,8 +29,16 @@ class IbuHamilController extends Controller
         $status = $request->string('status')->toString();
         $kehamilanKe = $request->integer('kehamilan_ke');
         $sort = $request->string('sort')->toString();
+        $user = $request->user();
 
         $ibuHamils = IbuHamil::query()
+            ->with('posyandu')
+            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+                'familyUsers',
+                fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            ))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('nama_ibu', 'like', '%'.$search.'%')
@@ -50,7 +65,9 @@ class IbuHamilController extends Controller
      */
     public function create(): View
     {
-        return view('ibu_hamils.create');
+        $posyandus = Posyandu::query()->orderBy('name')->get();
+
+        return view('ibu_hamils.create', compact('posyandus'));
     }
 
     /**
@@ -58,7 +75,13 @@ class IbuHamilController extends Controller
      */
     public function store(StoreIbuHamilRequest $request): RedirectResponse
     {
-        $ibuHamil = IbuHamil::create($request->validated());
+        $data = $request->validated();
+
+        if (! $request->user()->isAdmin()) {
+            $data['posyandu_id'] = $request->user()->posyandu_id;
+        }
+
+        $ibuHamil = IbuHamil::create($data);
 
         return redirect()
             ->route('ibu-hamils.show', $ibuHamil)
@@ -79,7 +102,16 @@ class IbuHamilController extends Controller
             },
         ]);
 
-        return view('ibu_hamils.show', compact('ibuHamil'));
+        $latestGrowthRecord = $ibuHamil->ibuGrowthRecords->first();
+        $weightChart = $this->chartPresenter->points($ibuHamil->ibuGrowthRecords, 'berat_badan');
+        $heightChart = $this->chartPresenter->points($ibuHamil->ibuGrowthRecords, 'tinggi_badan');
+
+        return view('ibu_hamils.show', compact(
+            'ibuHamil',
+            'latestGrowthRecord',
+            'weightChart',
+            'heightChart',
+        ));
     }
 
     /**
@@ -87,7 +119,9 @@ class IbuHamilController extends Controller
      */
     public function edit(IbuHamil $ibuHamil): View
     {
-        return view('ibu_hamils.edit', compact('ibuHamil'));
+        $posyandus = Posyandu::query()->orderBy('name')->get();
+
+        return view('ibu_hamils.edit', compact('ibuHamil', 'posyandus'));
     }
 
     /**
@@ -95,7 +129,13 @@ class IbuHamilController extends Controller
      */
     public function update(UpdateIbuHamilRequest $request, IbuHamil $ibuHamil): RedirectResponse
     {
-        $ibuHamil->update($request->validated());
+        $data = $request->validated();
+
+        if (! $request->user()->isAdmin()) {
+            $data['posyandu_id'] = $request->user()->posyandu_id;
+        }
+
+        $ibuHamil->update($data);
 
         return redirect()
             ->route('ibu-hamils.show', $ibuHamil)

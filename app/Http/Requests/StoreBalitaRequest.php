@@ -29,6 +29,7 @@ class StoreBalitaRequest extends FormRequest
                 'after_or_equal:'.now()->subYears(5)->toDateString(),
             ],
             'nama_ibu' => ['required', 'string', 'max:100'],
+            'posyandu_id' => ['nullable', 'exists:posyandus,id'],
         ];
     }
 
@@ -67,6 +68,7 @@ class StoreBalitaRequest extends FormRequest
             'jenis_kelamin' => 'jenis kelamin',
             'tanggal_lahir' => 'tanggal lahir',
             'nama_ibu' => 'nama ibu',
+            'posyandu_id' => 'Posyandu',
         ];
     }
 }

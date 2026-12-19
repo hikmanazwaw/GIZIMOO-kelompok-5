@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\IbuImmunization;
 use App\Models\Immunization;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -29,9 +31,25 @@ class ReminderController extends Controller
         $endDate = $filters['end_date'] ?? '';
         $today = now()->startOfDay();
         $todayDate = $today->toDateString();
+        $user = $request->user();
 
         $balitaReminders = Immunization::query()
             ->join('balitas', 'balitas.id', '=', 'immunizations.balita_id')
+            ->when($user->isKader(), function (EloquentBuilder $query) use ($user): void {
+                if ($user->posyandu_id === null) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->where('balitas.posyandu_id', $user->posyandu_id);
+                }
+            })
+            ->when($user->isKeluarga(), fn (EloquentBuilder $query) => $query->whereExists(
+                function (QueryBuilder $familyQuery) use ($user): void {
+                    $familyQuery->selectRaw('1')
+                        ->from('balita_user')
+                        ->whereColumn('balita_user.balita_id', 'balitas.id')
+                        ->where('balita_user.user_id', $user->getKey());
+                },
+            ))
             ->selectRaw("
                 'balita' as kategori,
                 immunizations.id as record_id,
@@ -54,6 +72,21 @@ class ReminderController extends Controller
             ");
         $ibuReminders = IbuImmunization::query()
             ->join('ibu_hamils', 'ibu_hamils.id', '=', 'ibu_immunizations.ibu_hamil_id')
+            ->when($user->isKader(), function (EloquentBuilder $query) use ($user): void {
+                if ($user->posyandu_id === null) {
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->where('ibu_hamils.posyandu_id', $user->posyandu_id);
+                }
+            })
+            ->when($user->isKeluarga(), fn (EloquentBuilder $query) => $query->whereExists(
+                function (QueryBuilder $familyQuery) use ($user): void {
+                    $familyQuery->selectRaw('1')
+                        ->from('ibu_hamil_user')
+                        ->whereColumn('ibu_hamil_user.ibu_hamil_id', 'ibu_hamils.id')
+                        ->where('ibu_hamil_user.user_id', $user->getKey());
+                },
+            ))
             ->selectRaw("
                 'ibu' as kategori,
                 ibu_immunizations.id as record_id,
@@ -137,8 +170,14 @@ class ReminderController extends Controller
             $today,
             true,
         );
-        $balitaCounts = $this->scheduleCounts('immunizations', $todayDate);
-        $ibuCounts = $this->scheduleCounts('ibu_immunizations', $todayDate);
+        $balitaCounts = $this->scheduleCounts(
+            Immunization::query()->whereHas('balita', fn (EloquentBuilder $query) => $this->scopeBalitas($query, $user)),
+            $todayDate,
+        );
+        $ibuCounts = $this->scheduleCounts(
+            IbuImmunization::query()->whereHas('ibuHamil', fn (EloquentBuilder $query) => $this->scopeIbuHamils($query, $user)),
+            $todayDate,
+        );
         $statistics = [
             ['label' => 'Total jadwal imunisasi balita', 'count' => $balitaCounts['total'], 'icon' => 'bi-emoji-smile', 'tone' => 'success'],
             ['label' => 'Total jadwal imunisasi ibu', 'count' => $ibuCounts['total'], 'icon' => 'bi-person-heart', 'tone' => 'warning'],
@@ -239,16 +278,52 @@ class ReminderController extends Controller
     /**
      * @return array{total: int, upcoming: int, given: int, overdue: int}
      */
-    private function scheduleCounts(string $table, string $today): array
+    private function scheduleCounts(EloquentBuilder $records, string $today): array
     {
-        $pending = DB::table($table)->where('status', '!=', 'Sudah Diberikan');
+        $pending = (clone $records)->where('status', '!=', 'Sudah Diberikan');
         $dueDate = 'COALESCE(tanggal_jadwal, tanggal_imunisasi_berikutnya)';
 
         return [
             'total' => (clone $pending)->whereRaw($dueDate.' IS NOT NULL')->count(),
             'upcoming' => (clone $pending)->whereRaw($dueDate.' >= ?', [$today])->count(),
-            'given' => DB::table($table)->where('status', 'Sudah Diberikan')->count(),
+            'given' => (clone $records)->where('status', 'Sudah Diberikan')->count(),
             'overdue' => (clone $pending)->whereRaw($dueDate.' < ?', [$today])->count(),
         ];
+    }
+
+    private function scopeBalitas(EloquentBuilder $query, User $user): EloquentBuilder
+    {
+        if ($user->isKader()) {
+            return $user->posyandu_id === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('posyandu_id', $user->posyandu_id);
+        }
+
+        if ($user->isKeluarga()) {
+            return $query->whereHas(
+                'familyUsers',
+                fn (EloquentBuilder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            );
+        }
+
+        return $query;
+    }
+
+    private function scopeIbuHamils(EloquentBuilder $query, User $user): EloquentBuilder
+    {
+        if ($user->isKader()) {
+            return $user->posyandu_id === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('posyandu_id', $user->posyandu_id);
+        }
+
+        if ($user->isKeluarga()) {
+            return $query->whereHas(
+                'familyUsers',
+                fn (EloquentBuilder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            );
+        }
+
+        return $query;
     }
 }

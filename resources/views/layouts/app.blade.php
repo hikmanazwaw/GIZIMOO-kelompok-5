@@ -56,6 +56,16 @@
                     <a class="nav-link" href="{{ route('reminders.index') }}">Pengingat</a>
                     <a class="nav-link" href="{{ route('monitoring.immunizations') }}">Riwayat Imunisasi</a>
                     <a class="nav-link" href="{{ route('ibu-immunizations.index') }}">Imunisasi Ibu</a>
+                    @auth
+                        @if (auth()->user()->isAdmin())
+                            <a class="nav-link" href="{{ route('users.index') }}">Akun Pengguna</a>
+                            <a class="nav-link" href="{{ route('posyandus.index') }}">Data Posyandu</a>
+                        @endif
+                        <form action="{{ route('logout') }}" method="POST" class="d-flex align-items-center ms-lg-2">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-success btn-sm">Keluar</button>
+                        </form>
+                    @endauth
                 </div>
             </div>
         </div>

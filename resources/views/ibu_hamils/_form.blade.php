@@ -89,6 +89,18 @@
             <textarea class="form-control @error('catatan') is-invalid @enderror" id="catatan" name="catatan" rows="3">{{ old('catatan', $ibuHamil?->catatan) }}</textarea>
             @error('catatan') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
+        @if (auth()->user()->isAdmin())
+            <div class="col-md-6">
+                <label for="posyandu_id" class="form-label">Posyandu cakupan</label>
+                <select id="posyandu_id" name="posyandu_id" class="form-select @error('posyandu_id') is-invalid @enderror">
+                    <option value="">Belum ditetapkan</option>
+                    @foreach ($posyandus as $posyandu)
+                        <option value="{{ $posyandu->id }}" @selected((string) old('posyandu_id', $ibuHamil?->posyandu_id) === (string) $posyandu->id)>{{ $posyandu->name }}</option>
+                    @endforeach
+                </select>
+                @error('posyandu_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+            </div>
+        @endif
     </div>
 
     <div class="d-flex flex-wrap gap-2 mt-4">

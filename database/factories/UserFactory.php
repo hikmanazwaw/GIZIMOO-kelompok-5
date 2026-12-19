@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\User;
+use App\UserRole;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -30,7 +31,25 @@ class UserFactory extends Factory
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),
+            'role' => UserRole::Keluarga->value,
+            'posyandu_id' => null,
         ];
+    }
+
+    public function admin(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Admin->value,
+            'posyandu_id' => null,
+        ]);
+    }
+
+    public function kader(int $posyanduId): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Kader->value,
+            'posyandu_id' => $posyanduId,
+        ]);
     }
 
     /**

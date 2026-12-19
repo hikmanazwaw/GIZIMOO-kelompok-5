@@ -6,7 +6,9 @@
             <h1 class="h2 mb-1">Data Ibu Hamil</h1>
             <p class="text-secondary mb-0">Kelola data dan pantau perkembangan kehamilan.</p>
         </div>
-        <a href="{{ route('ibu-hamils.create') }}" class="btn btn-gizimoo"><i class="bi bi-plus-lg me-1"></i> Tambah Ibu Hamil</a>
+        @can('create', App\Models\IbuHamil::class)
+            <a href="{{ route('ibu-hamils.create') }}" class="btn btn-gizimoo"><i class="bi bi-plus-lg me-1"></i> Tambah Ibu Hamil</a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -74,11 +76,15 @@
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
                                         <a href="{{ route('ibu-hamils.show', $ibuHamil) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat {{ $ibuHamil->nama_ibu }}"><i class="bi bi-eye"></i></a>
-                                        <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $ibuHamil->nama_ibu }}"><i class="bi bi-pencil"></i></a>
-                                        <form action="{{ route('ibu-hamils.destroy', $ibuHamil) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data ibu hamil ini?')">
-                                            @csrf @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus {{ $ibuHamil->nama_ibu }}"><i class="bi bi-trash"></i></button>
-                                        </form>
+                                        @can('update', $ibuHamil)
+                                            <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $ibuHamil->nama_ibu }}"><i class="bi bi-pencil"></i></a>
+                                        @endcan
+                                        @can('delete', $ibuHamil)
+                                            <form action="{{ route('ibu-hamils.destroy', $ibuHamil) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data ibu hamil ini?')">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus {{ $ibuHamil->nama_ibu }}"><i class="bi bi-trash"></i></button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

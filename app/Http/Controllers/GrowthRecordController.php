@@ -13,14 +13,40 @@ use Illuminate\Http\Request;
 
 class GrowthRecordController extends Controller
 {
+    public function __construct()
+    {
+        $this->authorizeResource(GrowthRecord::class, 'growth_record');
+    }
+
     public function index(Request $request): View
     {
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
+        $filters = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+        $startDate = $filters['start_date'] ?? '';
+        $endDate = $filters['end_date'] ?? '';
         $statuses = GrowthRecord::STATUS_OPTIONS;
+        $user = $request->user();
 
         $growthRecords = GrowthRecord::query()
             ->with('balita')
+            ->whereHas('balita', function (Builder $query) use ($user): void {
+                if ($user->isKader()) {
+                    $query->where('posyandu_id', $user->posyandu_id);
+
+                    if ($user->posyandu_id === null) {
+                        $query->whereRaw('1 = 0');
+                    }
+                } elseif ($user->isKeluarga()) {
+                    $query->whereHas(
+                        'familyUsers',
+                        fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+                    );
+                }
+            })
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
@@ -32,17 +58,19 @@ class GrowthRecordController extends Controller
             ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
                 $query->where('status_gizi', $status);
             })
+            ->when($startDate !== '', fn (Builder $query) => $query->whereDate('tanggal_pemeriksaan', '>=', $startDate))
+            ->when($endDate !== '', fn (Builder $query) => $query->whereDate('tanggal_pemeriksaan', '<=', $endDate))
             ->latest('tanggal_pemeriksaan')
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
 
-        return view('growth_records.index', compact('growthRecords', 'search', 'status', 'statuses'));
+        return view('growth_records.index', compact('growthRecords', 'search', 'status', 'statuses', 'startDate', 'endDate'));
     }
 
     public function create(Request $request): View
     {
-        $balitas = Balita::query()->orderBy('nama_anak')->get();
+        $balitas = $this->visibleBalitas($request)->orderBy('nama_anak')->get();
         $selectedBalitaId = $request->integer('balita_id') ?: null;
         $growthRecord = null;
 
@@ -51,7 +79,10 @@ class GrowthRecordController extends Controller
 
     public function store(StoreGrowthRecordRequest $request): RedirectResponse
     {
-        $growthRecord = GrowthRecord::create($request->validated());
+        $data = $request->validated();
+        $balita = Balita::query()->findOrFail($data['balita_id']);
+        $this->authorize('create', [GrowthRecord::class, $balita]);
+        $growthRecord = GrowthRecord::create($data);
 
         return redirect()
             ->route('growth-records.show', $growthRecord)
@@ -67,7 +98,10 @@ class GrowthRecordController extends Controller
 
     public function edit(GrowthRecord $growthRecord): View
     {
-        $balitas = Balita::query()->orderBy('nama_anak')->get();
+        $balitas = Balita::query()
+            ->where('posyandu_id', $growthRecord->balita?->posyandu_id)
+            ->orderBy('nama_anak')
+            ->get();
         $selectedBalitaId = $growthRecord->balita_id;
 
         return view('growth_records.edit', compact('growthRecord', 'balitas', 'selectedBalitaId'));
@@ -75,7 +109,11 @@ class GrowthRecordController extends Controller
 
     public function update(UpdateGrowthRecordRequest $request, GrowthRecord $growthRecord): RedirectResponse
     {
-        if (! $growthRecord->update($request->validated())) {
+        $data = $request->validated();
+        $balita = Balita::query()->findOrFail($data['balita_id']);
+        $this->authorize('create', [GrowthRecord::class, $balita]);
+
+        if (! $growthRecord->update($data)) {
             return back()
                 ->withInput()
                 ->with('error', 'Catatan gizi gagal diperbarui. Silakan coba kembali.');
@@ -97,5 +135,18 @@ class GrowthRecordController extends Controller
         return redirect()
             ->route('growth-records.index')
             ->with('success', 'Catatan gizi berhasil dihapus.');
+    }
+
+    private function visibleBalitas(Request $request): Builder
+    {
+        $user = $request->user();
+
+        return Balita::query()
+            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+                'familyUsers',
+                fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            ));
     }
 }

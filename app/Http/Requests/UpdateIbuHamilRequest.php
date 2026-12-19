@@ -42,6 +42,7 @@ class UpdateIbuHamilRequest extends FormRequest
             'tinggi_badan' => ['nullable', 'numeric', 'min:100', 'max:220'],
             'status_kehamilan' => ['required', 'in:Hamil,Melahirkan,Selesai'],
             'catatan' => ['nullable', 'string'],
+            'posyandu_id' => ['nullable', 'exists:posyandus,id'],
         ];
     }
 

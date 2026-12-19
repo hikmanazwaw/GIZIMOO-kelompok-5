@@ -8,9 +8,11 @@
             <h1 class="h2 mb-1">Catatan Gizi</h1>
             <p class="text-secondary mb-0">Kelola hasil pemeriksaan pertumbuhan balita.</p>
         </div>
-        <a href="{{ route('growth-records.create') }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Catatan
-        </a>
+        @can('create', App\Models\GrowthRecord::class)
+            <a href="{{ route('growth-records.create') }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Catatan
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -36,11 +38,19 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="start_date">Dari tanggal</label>
+                    <input type="date" class="form-control" id="start_date" name="start_date" value="{{ $startDate }}">
+                </div>
+                <div class="col-6 col-md-2">
+                    <label class="form-label" for="end_date">Sampai tanggal</label>
+                    <input type="date" class="form-control" id="end_date" name="end_date" value="{{ $endDate }}">
+                </div>
                 <div class="col-4 col-md-auto d-flex gap-1">
                     <button class="btn btn-outline-success" type="submit">
                         <i class="bi bi-search me-1"></i> Cari
                     </button>
-                    @if ($search !== '' || $status !== '')
+                    @if ($search !== '' || $status !== '' || $startDate !== '' || $endDate !== '')
                         <a href="{{ route('growth-records.index') }}" class="btn btn-outline-secondary">Reset</a>
                     @endif
                 </div>
@@ -88,16 +98,20 @@
                                         <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan {{ $growthRecord->balita->nama_anak }}">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan {{ $growthRecord->balita->nama_anak }}">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form action="{{ route('growth-records.destroy', $growthRecord) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan {{ $growthRecord->balita->nama_anak }}">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @can('update', $growthRecord)
+                                            <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan {{ $growthRecord->balita->nama_anak }}">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        @endcan
+                                        @can('delete', $growthRecord)
+                                            <form action="{{ route('growth-records.destroy', $growthRecord) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan {{ $growthRecord->balita->nama_anak }}">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

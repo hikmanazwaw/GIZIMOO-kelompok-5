@@ -11,9 +11,11 @@
             <h1 class="h2 mt-3 mb-1">Detail Catatan Gizi</h1>
             <p class="text-secondary mb-0">Pemeriksaan {{ $growthRecord->balita->nama_anak }}.</p>
         </div>
-        <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-gizimoo">
-            <i class="bi bi-pencil me-1"></i> Ubah Catatan
-        </a>
+        @can('update', $growthRecord)
+            <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-gizimoo">
+                <i class="bi bi-pencil me-1"></i> Ubah Catatan
+            </a>
+        @endcan
     </div>
 
     <div class="row g-4">

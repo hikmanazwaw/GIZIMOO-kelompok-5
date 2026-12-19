@@ -89,6 +89,19 @@
         @enderror
     </div>
 
+    @if (auth()->user()->isAdmin())
+        <div class="mb-4">
+            <label for="posyandu_id" class="form-label">Posyandu cakupan</label>
+            <select id="posyandu_id" name="posyandu_id" class="form-select @error('posyandu_id') is-invalid @enderror">
+                <option value="">Belum ditetapkan</option>
+                @foreach ($posyandus as $posyandu)
+                    <option value="{{ $posyandu->id }}" @selected((string) old('posyandu_id', $balita?->posyandu_id) === (string) $posyandu->id)>{{ $posyandu->name }}</option>
+                @endforeach
+            </select>
+            @error('posyandu_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
+        </div>
+    @endif
+
     <div class="d-flex flex-wrap gap-2">
         <button type="submit" class="btn btn-gizimoo">{{ $submitLabel }}</button>
         <a href="{{ route('balita.index') }}" class="btn btn-outline-secondary">Batal</a>

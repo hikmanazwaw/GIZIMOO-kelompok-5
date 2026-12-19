@@ -9,14 +9,16 @@
             <h1 class="h2 mb-1">Pengingat Imunisasi</h1>
             <p class="text-secondary mb-0">Pantau jadwal, status pemberian, dan riwayat kesehatan ibu serta anak.</p>
         </div>
-        <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('immunizations.create') }}" class="btn btn-gizimoo">
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Jadwal Balita
-            </a>
-            <a href="{{ route('ibu-immunizations.create') }}" class="btn btn-outline-success">
-                <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Jadwal Ibu
-            </a>
-        </div>
+        @if (auth()->user()->isAdmin() || auth()->user()->isKader())
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('immunizations.create') }}" class="btn btn-gizimoo">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Jadwal Balita
+                </a>
+                <a href="{{ route('ibu-immunizations.create') }}" class="btn btn-outline-success">
+                    <i class="bi bi-plus-lg me-1" aria-hidden="true"></i> Jadwal Ibu
+                </a>
+            </div>
+        @endif
     </div>
 
     <section class="row g-3 mb-4" aria-label="Ringkasan jadwal imunisasi">
@@ -188,26 +190,28 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <div class="d-flex justify-content-end flex-wrap gap-1">
-                                        <a href="{{ $reminder->edit_url }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit jadwal {{ $reminder->jenis }}">
-                                            <i class="bi bi-pencil" aria-hidden="true"></i>
-                                        </a>
-                                        @if ($reminder->tanggal_pemberian === null && $reminder->tanggal_jadwal !== null && $reminder->display_status !== 'Sudah Diberikan')
-                                            <form action="{{ $reminder->complete_url }}" method="POST">
+                                    @if (auth()->user()->isAdmin() || auth()->user()->isKader())
+                                        <div class="d-flex justify-content-end flex-wrap gap-1">
+                                            <a href="{{ $reminder->edit_url }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit jadwal {{ $reminder->jenis }}">
+                                                <i class="bi bi-pencil" aria-hidden="true"></i>
+                                            </a>
+                                            @if ($reminder->tanggal_pemberian === null && $reminder->tanggal_jadwal !== null && $reminder->display_status !== 'Sudah Diberikan')
+                                                <form action="{{ $reminder->complete_url }}" method="POST">
+                                                    @csrf
+                                                    <button type="submit" class="btn btn-sm btn-outline-success" aria-label="Tandai {{ $reminder->jenis }} sudah diberikan">
+                                                        <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                                    </button>
+                                                </form>
+                                            @endif
+                                            <form action="{{ $reminder->delete_url }}" method="POST" onsubmit="return confirm('Hapus jadwal atau riwayat ini?')">
                                                 @csrf
-                                                <button type="submit" class="btn btn-sm btn-outline-success" aria-label="Tandai {{ $reminder->jenis }} sudah diberikan">
-                                                    <i class="bi bi-check-lg" aria-hidden="true"></i>
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus jadwal {{ $reminder->jenis }}">
+                                                    <i class="bi bi-trash" aria-hidden="true"></i>
                                                 </button>
                                             </form>
-                                        @endif
-                                        <form action="{{ $reminder->delete_url }}" method="POST" onsubmit="return confirm('Hapus jadwal atau riwayat ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus jadwal {{ $reminder->jenis }}">
-                                                <i class="bi bi-trash" aria-hidden="true"></i>
-                                            </button>
-                                        </form>
-                                    </div>
+                                        </div>
+                                    @endif
                                 </td>
                             </tr>
                         @empty

@@ -11,16 +11,20 @@
             <h1 class="h2 mt-3 mb-1">Detail Catatan Gizi Ibu Hamil</h1>
             <p class="text-secondary mb-0">{{ $ibuGrowthRecord->ibuHamil->nama_ibu }} — {{ $ibuGrowthRecord->tanggal_pemeriksaan->format('d-m-Y') }}</p>
         </div>
-        <div class="d-flex gap-2">
-            <a href="{{ route('ibu-growth-records.edit', $ibuGrowthRecord) }}" class="btn btn-primary">
-                <i class="bi bi-pencil me-1"></i> Edit
-            </a>
-            <form action="{{ route('ibu-growth-records.destroy', $ibuGrowthRecord) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ibu hamil ini?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i> Hapus</button>
-            </form>
-        </div>
+        @can('update', $ibuGrowthRecord)
+            <div class="d-flex gap-2">
+                <a href="{{ route('ibu-growth-records.edit', $ibuGrowthRecord) }}" class="btn btn-primary">
+                    <i class="bi bi-pencil me-1"></i> Edit
+                </a>
+                @can('delete', $ibuGrowthRecord)
+                    <form action="{{ route('ibu-growth-records.destroy', $ibuGrowthRecord) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ibu hamil ini?')">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-danger"><i class="bi bi-trash me-1"></i> Hapus</button>
+                    </form>
+                @endcan
+            </div>
+        @endcan
     </div>
 
     <div class="row g-4">

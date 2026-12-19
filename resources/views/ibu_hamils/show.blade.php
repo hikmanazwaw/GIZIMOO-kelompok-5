@@ -8,7 +8,9 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('ibu-hamils.index') }}" class="btn btn-outline-secondary">Kembali</a>
-            <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-gizimoo"><i class="bi bi-pencil me-1"></i> Edit</a>
+            @can('update', $ibuHamil)
+                <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-gizimoo"><i class="bi bi-pencil me-1"></i> Edit</a>
+            @endcan
         </div>
     </div>
 
@@ -54,14 +56,47 @@
         </div>
     </div>
 
+    <section class="mt-4" aria-labelledby="latest-pregnancy-check-title">
+        <h2 class="h4 mb-3" id="latest-pregnancy-check-title">Ringkasan Pemeriksaan Terbaru</h2>
+        @if ($latestGrowthRecord)
+            <div class="card page-card">
+                <div class="card-body p-3 p-lg-4">
+                    <p class="small text-secondary mb-3">Pemeriksaan {{ $latestGrowthRecord->tanggal_pemeriksaan->translatedFormat('d F Y') }}. Hasil ditampilkan sebagai catatan dan tidak menjadi diagnosis otomatis.</p>
+                    <div class="row g-3">
+                        <div class="col-6 col-lg-3"><div class="small text-secondary">Usia kehamilan saat pemeriksaan</div><div class="h5 mb-0">{{ $latestGrowthRecord->usia_kehamilan ?: 'Belum dicatat' }}</div></div>
+                        <div class="col-6 col-lg-3"><div class="small text-secondary">Berat badan</div><div class="h5 mb-0">{{ number_format((float) $latestGrowthRecord->berat_badan, 2, ',', '.') }} kg</div></div>
+                        <div class="col-6 col-lg-3"><div class="small text-secondary">LiLA</div><div class="h5 mb-0">{{ number_format((float) $latestGrowthRecord->lingkar_lengan_atas, 1, ',', '.') }} cm</div></div>
+                        <div class="col-6 col-lg-3"><div class="small text-secondary">Tekanan darah</div><div class="h5 mb-0">{{ $latestGrowthRecord->tekanan_darah ?: 'Belum dicatat' }}</div></div>
+                    </div>
+                </div>
+            </div>
+        @else
+            <div class="alert alert-light border mb-0">Belum ada hasil pemeriksaan untuk ditampilkan.</div>
+        @endif
+    </section>
+
+    <section class="mt-4" aria-labelledby="mother-growth-charts-title">
+        <h2 class="h4 mb-3" id="mother-growth-charts-title">Grafik Pemantauan</h2>
+        <div class="row g-3">
+            <div class="col-12 col-lg-6">
+                @include('monitoring._line_chart', ['chartPoints' => $weightChart, 'chartTitle' => 'Berat badan ibu', 'chartUnit' => 'kg'])
+            </div>
+            <div class="col-12 col-lg-6">
+                @include('monitoring._line_chart', ['chartPoints' => $heightChart, 'chartTitle' => 'Tinggi badan ibu', 'chartUnit' => 'cm'])
+            </div>
+        </div>
+    </section>
+
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-5 mb-3">
         <div>
             <h2 class="h4 mb-1">Riwayat Pemantauan Gizi</h2>
             <p class="text-secondary mb-0">Catatan pemeriksaan {{ $ibuHamil->nama_ibu }}.</p>
         </div>
-        <a href="{{ route('ibu-growth-records.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Catatan
-        </a>
+        @can('create', App\Models\IbuGrowthRecord::class)
+            <a href="{{ route('ibu-growth-records.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Catatan
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -116,9 +151,11 @@
             <h2 class="h4 mb-1">Riwayat Imunisasi Ibu</h2>
             <p class="text-secondary mb-0">Riwayat pemberian dan jadwal imunisasi {{ $ibuHamil->nama_ibu }}.</p>
         </div>
-        <a href="{{ route('ibu-immunizations.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Imunisasi
-        </a>
+        @can('create', App\Models\IbuImmunization::class)
+            <a href="{{ route('ibu-immunizations.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Imunisasi
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -166,8 +203,10 @@
         </div>
     </section>
 
-    <form action="{{ route('ibu-hamils.destroy', $ibuHamil) }}" method="POST" class="mt-4" onsubmit="return confirm('Yakin ingin menghapus data ibu hamil ini?')">
-        @csrf @method('DELETE')
-        <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i> Hapus</button>
-    </form>
+    @can('delete', $ibuHamil)
+        <form action="{{ route('ibu-hamils.destroy', $ibuHamil) }}" method="POST" class="mt-4" onsubmit="return confirm('Yakin ingin menghapus data ibu hamil ini?')">
+            @csrf @method('DELETE')
+            <button type="submit" class="btn btn-outline-danger"><i class="bi bi-trash me-1"></i> Hapus</button>
+        </form>
+    @endcan
 @endsection

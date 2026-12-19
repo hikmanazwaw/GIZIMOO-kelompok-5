@@ -14,7 +14,10 @@ use Illuminate\Support\Facades\Storage;
 
 class BidanController extends Controller
 {
-    public function __construct(private readonly BidanAvatarGenerator $avatarGenerator) {}
+    public function __construct(private readonly BidanAvatarGenerator $avatarGenerator)
+    {
+        $this->authorizeResource(Bidan::class, 'bidan');
+    }
 
     /**
      * Display a listing of the resource.

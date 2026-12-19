@@ -8,9 +8,11 @@
             <h1 class="h2 mb-1">Profil Balita</h1>
             <p class="text-secondary mb-0">Kelola data dan pantau usia balita.</p>
         </div>
-        <a href="{{ route('balita.create') }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Balita
-        </a>
+        @can('create', App\Models\Balita::class)
+            <a href="{{ route('balita.create') }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Balita
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -64,16 +66,20 @@
                                         <a href="{{ route('balita.show', $balita) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat {{ $balita->nama_anak }}">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a href="{{ route('balita.edit', $balita) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $balita->nama_anak }}">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form action="{{ route('balita.destroy', $balita) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus profil balita ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus {{ $balita->nama_anak }}">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @can('update', $balita)
+                                            <a href="{{ route('balita.edit', $balita) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $balita->nama_anak }}">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        @endcan
+                                        @can('delete', $balita)
+                                            <form action="{{ route('balita.destroy', $balita) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus profil balita ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus {{ $balita->nama_anak }}">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

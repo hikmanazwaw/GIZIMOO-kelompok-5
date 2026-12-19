@@ -8,9 +8,11 @@
             <h1 class="h2 mb-1">Imunisasi Ibu Hamil</h1>
             <p class="text-secondary mb-0">Kelola riwayat pemberian dan jadwal imunisasi ibu hamil.</p>
         </div>
-        <a href="{{ route('ibu-immunizations.create') }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Imunisasi
-        </a>
+        @can('create', App\Models\IbuImmunization::class)
+            <a href="{{ route('ibu-immunizations.create') }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Imunisasi
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -103,16 +105,20 @@
                                         <a href="{{ route('ibu-immunizations.show', $ibuImmunization) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat imunisasi {{ $ibuImmunization->nama_imunisasi }}">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a href="{{ route('ibu-immunizations.edit', $ibuImmunization) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah imunisasi {{ $ibuImmunization->nama_imunisasi }}">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form action="{{ route('ibu-immunizations.destroy', $ibuImmunization) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus riwayat imunisasi ibu hamil ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus imunisasi {{ $ibuImmunization->nama_imunisasi }}">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @can('update', $ibuImmunization)
+                                            <a href="{{ route('ibu-immunizations.edit', $ibuImmunization) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah imunisasi {{ $ibuImmunization->nama_imunisasi }}">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        @endcan
+                                        @can('delete', $ibuImmunization)
+                                            <form action="{{ route('ibu-immunizations.destroy', $ibuImmunization) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus riwayat imunisasi ibu hamil ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus imunisasi {{ $ibuImmunization->nama_imunisasi }}">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

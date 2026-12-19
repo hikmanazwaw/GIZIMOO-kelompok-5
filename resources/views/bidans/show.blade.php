@@ -12,16 +12,20 @@
             <p class="text-secondary mb-0">Profil dan informasi praktik {{ $bidan->nama_bidan }}.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('bidans.edit', $bidan) }}" class="btn btn-gizimoo">
-                <i class="bi bi-pencil me-1"></i> Edit
-            </a>
-            <form action="{{ route('bidans.destroy', $bidan) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data bidan ini?')">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-outline-danger">
-                    <i class="bi bi-trash me-1"></i> Hapus
-                </button>
-            </form>
+            @can('update', $bidan)
+                <a href="{{ route('bidans.edit', $bidan) }}" class="btn btn-gizimoo">
+                    <i class="bi bi-pencil me-1"></i> Edit
+                </a>
+            @endcan
+            @can('delete', $bidan)
+                <form action="{{ route('bidans.destroy', $bidan) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data bidan ini?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger">
+                        <i class="bi bi-trash me-1"></i> Hapus
+                    </button>
+                </form>
+            @endcan
         </div>
     </div>
 

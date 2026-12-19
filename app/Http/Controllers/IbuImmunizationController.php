@@ -13,6 +13,11 @@ use Illuminate\Http\Request;
 
 class IbuImmunizationController extends Controller
 {
+    public function __construct()
+    {
+        $this->authorizeResource(IbuImmunization::class, 'ibu_immunization');
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -23,9 +28,24 @@ class IbuImmunizationController extends Controller
         $jenis = $request->string('jenis_imunisasi')->trim()->toString();
         $ibuHamilId = $request->integer('ibu_hamil_id');
         $sort = $request->string('sort')->toString();
+        $user = $request->user();
 
         $ibuImmunizations = IbuImmunization::query()
             ->with('ibuHamil')
+            ->whereHas('ibuHamil', function (Builder $query) use ($user): void {
+                if ($user->isKader()) {
+                    $query->where('posyandu_id', $user->posyandu_id);
+
+                    if ($user->posyandu_id === null) {
+                        $query->whereRaw('1 = 0');
+                    }
+                } elseif ($user->isKeluarga()) {
+                    $query->whereHas(
+                        'familyUsers',
+                        fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+                    );
+                }
+            })
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereHas('ibuHamil', function (Builder $ibuQuery) use ($search): void {
@@ -49,11 +69,25 @@ class IbuImmunizationController extends Controller
             ->withQueryString();
 
         $jenisOptions = IbuImmunization::query()
+            ->whereHas('ibuHamil', function (Builder $query) use ($user): void {
+                if ($user->isKader()) {
+                    $query->where('posyandu_id', $user->posyandu_id);
+
+                    if ($user->posyandu_id === null) {
+                        $query->whereRaw('1 = 0');
+                    }
+                } elseif ($user->isKeluarga()) {
+                    $query->whereHas(
+                        'familyUsers',
+                        fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+                    );
+                }
+            })
             ->select('jenis_imunisasi')
             ->distinct()
             ->orderBy('jenis_imunisasi')
             ->pluck('jenis_imunisasi');
-        $ibuHamils = IbuHamil::query()->orderBy('nama_ibu')->get();
+        $ibuHamils = $this->visibleIbuHamils($request)->orderBy('nama_ibu')->get();
 
         return view('ibu_immunizations.index', compact(
             'ibuImmunizations',
@@ -72,7 +106,7 @@ class IbuImmunizationController extends Controller
      */
     public function create(Request $request): View
     {
-        $ibuHamils = IbuHamil::query()->orderBy('nama_ibu')->get();
+        $ibuHamils = $this->visibleIbuHamils($request)->orderBy('nama_ibu')->get();
         $selectedIbuHamilId = $request->integer('ibu_hamil_id') ?: null;
 
         return view('ibu_immunizations.create', compact('ibuHamils', 'selectedIbuHamilId'));
@@ -83,7 +117,10 @@ class IbuImmunizationController extends Controller
      */
     public function store(StoreIbuImmunizationRequest $request): RedirectResponse
     {
-        $ibuImmunization = IbuImmunization::create($request->validated());
+        $data = $request->validated();
+        $ibuHamil = IbuHamil::query()->findOrFail($data['ibu_hamil_id']);
+        $this->authorize('create', [IbuImmunization::class, $ibuHamil]);
+        $ibuImmunization = IbuImmunization::create($data);
 
         return redirect()
             ->route('ibu-immunizations.show', $ibuImmunization)
@@ -103,9 +140,9 @@ class IbuImmunizationController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(IbuImmunization $ibuImmunization): View
+    public function edit(Request $request, IbuImmunization $ibuImmunization): View
     {
-        $ibuHamils = IbuHamil::query()->orderBy('nama_ibu')->get();
+        $ibuHamils = $this->visibleIbuHamils($request)->orderBy('nama_ibu')->get();
         $selectedIbuHamilId = $ibuImmunization->ibu_hamil_id;
         $ibuImmunization->load('ibuHamil');
 
@@ -117,7 +154,11 @@ class IbuImmunizationController extends Controller
      */
     public function update(UpdateIbuImmunizationRequest $request, IbuImmunization $ibuImmunization): RedirectResponse
     {
-        if (! $ibuImmunization->update($request->validated())) {
+        $data = $request->validated();
+        $ibuHamil = IbuHamil::query()->findOrFail($data['ibu_hamil_id']);
+        $this->authorize('create', [IbuImmunization::class, $ibuHamil]);
+
+        if (! $ibuImmunization->update($data)) {
             return back()->withInput()->with('error', 'Imunisasi ibu hamil gagal diperbarui. Silakan coba kembali.');
         }
 
@@ -128,6 +169,8 @@ class IbuImmunizationController extends Controller
 
     public function markGiven(IbuImmunization $ibuImmunization): RedirectResponse
     {
+        $this->authorize('update', $ibuImmunization);
+
         if ($ibuImmunization->status === 'Sudah Diberikan' || $ibuImmunization->tanggal_pemberian !== null) {
             return redirect()
                 ->route('reminders.index', ['tab' => 'ibu'])
@@ -172,5 +215,18 @@ class IbuImmunizationController extends Controller
         return redirect()
             ->route('ibu-immunizations.index')
             ->with('success', 'Imunisasi ibu hamil berhasil dihapus.');
+    }
+
+    private function visibleIbuHamils(Request $request): Builder
+    {
+        $user = $request->user();
+
+        return IbuHamil::query()
+            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+                'familyUsers',
+                fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            ));
     }
 }

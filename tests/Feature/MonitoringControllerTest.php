@@ -39,7 +39,9 @@ class MonitoringControllerTest extends TestCase
 
         $this->get(route('monitoring.index'))
             ->assertOk()
-            ->assertSeeText('Pemantauan Status Gizi Ibu & Balita')
+            ->assertSeeText('Pemantauan Kesehatan Ibu dan Anak')
+            ->assertSeeText('Pemantauan Ibu Hamil')
+            ->assertSeeText('Pemantauan Balita')
             ->assertSeeText('Catatan gizi balita')
             ->assertSee(route('balita.index'), false)
             ->assertViewHas('statistics', function (array $statistics) use ($expectedCounts): bool {
@@ -110,6 +112,35 @@ class MonitoringControllerTest extends TestCase
             ->assertSeeText('Catatan simulasi pemeriksaan.')
             ->assertSeeText('Riwayat Imunisasi Ibu')
             ->assertSeeText('Td1');
+    }
+
+    public function test_child_profile_displays_database_measurements_and_time_series_graphs(): void
+    {
+        $balita = Balita::factory()->create([
+            'tanggal_lahir' => today()->subYears(2)->toDateString(),
+        ]);
+        GrowthRecord::factory()->for($balita)->create([
+            'tanggal_pemeriksaan' => today()->subMonth()->toDateString(),
+            'berat_badan' => 8.0,
+            'tinggi_badan' => 70.0,
+            'status_gizi' => 'Gizi Baik',
+        ]);
+        GrowthRecord::factory()->for($balita)->create([
+            'tanggal_pemeriksaan' => today()->toDateString(),
+            'berat_badan' => 8.6,
+            'tinggi_badan' => 72.0,
+            'status_gizi' => 'Gizi Baik',
+        ]);
+
+        $this->get(route('balita.show', $balita))
+            ->assertOk()
+            ->assertSeeText('Ringkasan Pemantauan Terbaru')
+            ->assertSeeText('8,60 kg')
+            ->assertSeeText('Perubahan dari pemeriksaan sebelumnya')
+            ->assertSeeText('Grafik Perkembangan')
+            ->assertSee('polyline', false)
+            ->assertSee('Berat badan', false)
+            ->assertSee('Tinggi/panjang badan', false);
     }
 
     public function test_database_seeder_creates_exact_relational_demo_data_and_is_idempotent(): void

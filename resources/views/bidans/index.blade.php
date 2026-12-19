@@ -8,9 +8,11 @@
             <h1 class="h2 mb-1">Manajemen Data Bidan</h1>
             <p class="text-secondary mb-0">Kelola profil, legalitas, dan jadwal praktik bidan.</p>
         </div>
-        <a href="{{ route('bidans.create') }}" class="btn btn-gizimoo">
-            <i class="bi bi-plus-lg me-1"></i> Tambah Bidan
-        </a>
+        @can('create', App\Models\Bidan::class)
+            <a href="{{ route('bidans.create') }}" class="btn btn-gizimoo">
+                <i class="bi bi-plus-lg me-1"></i> Tambah Bidan
+            </a>
+        @endcan
     </div>
 
     <section class="card page-card">
@@ -106,16 +108,20 @@
                                         <a href="{{ route('bidans.show', $bidan) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat {{ $bidan->nama_bidan }}">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        <a href="{{ route('bidans.edit', $bidan) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $bidan->nama_bidan }}">
-                                            <i class="bi bi-pencil"></i>
-                                        </a>
-                                        <form action="{{ route('bidans.destroy', $bidan) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data bidan ini?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus {{ $bidan->nama_bidan }}">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        @can('update', $bidan)
+                                            <a href="{{ route('bidans.edit', $bidan) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $bidan->nama_bidan }}">
+                                                <i class="bi bi-pencil"></i>
+                                            </a>
+                                        @endcan
+                                        @can('delete', $bidan)
+                                            <form action="{{ route('bidans.destroy', $bidan) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus data bidan ini?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus {{ $bidan->nama_bidan }}">
+                                                    <i class="bi bi-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
                                     </div>
                                 </td>
                             </tr>

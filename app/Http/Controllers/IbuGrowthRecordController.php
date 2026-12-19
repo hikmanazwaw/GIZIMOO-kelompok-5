@@ -13,6 +13,11 @@ use Illuminate\Http\Request;
 
 class IbuGrowthRecordController extends Controller
 {
+    public function __construct()
+    {
+        $this->authorizeResource(IbuGrowthRecord::class, 'ibu_growth_record');
+    }
+
     /**
      * Display a listing of the resource.
      */
@@ -20,15 +25,38 @@ class IbuGrowthRecordController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
+        $filters = $request->validate([
+            'start_date' => ['nullable', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:start_date'],
+        ]);
+        $startDate = $filters['start_date'] ?? '';
+        $endDate = $filters['end_date'] ?? '';
         $ibuHamilId = $request->integer('ibu_hamil_id');
         $sort = $request->string('sort')->toString();
+        $user = $request->user();
 
         $ibuGrowthRecords = IbuGrowthRecord::query()
             ->with('ibuHamil')
+            ->whereHas('ibuHamil', function (Builder $query) use ($user): void {
+                if ($user->isKader()) {
+                    $query->where('posyandu_id', $user->posyandu_id);
+
+                    if ($user->posyandu_id === null) {
+                        $query->whereRaw('1 = 0');
+                    }
+                } elseif ($user->isKeluarga()) {
+                    $query->whereHas(
+                        'familyUsers',
+                        fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+                    );
+                }
+            })
             ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->whereHas('ibuHamil', function (Builder $ibuQuery) use ($search): void {
-                    $ibuQuery->where('nama_ibu', 'like', '%'.$search.'%')
-                        ->orWhere('nik_ibu', 'like', '%'.$search.'%');
+                $query->where(function (Builder $query) use ($search): void {
+                    $query->whereHas('ibuHamil', function (Builder $ibuQuery) use ($search): void {
+                        $ibuQuery->where('nama_ibu', 'like', '%'.$search.'%')
+                            ->orWhere('nik_ibu', 'like', '%'.$search.'%');
+                    })->orWhereDate('tanggal_pemeriksaan', $search);
                 });
             })
             ->when(in_array($status, ['Normal', 'Risiko KEK', 'KEK'], true),
@@ -46,10 +74,12 @@ class IbuGrowthRecordController extends Controller
             ->when($sort === 'berat_terendah', fn (Builder $query) => $query->orderBy('berat_badan'))
             ->when(! in_array($sort, ['nama_ibu', 'tanggal_terbaru', 'tanggal_terlama', 'berat_tertinggi', 'berat_terendah'], true),
                 fn (Builder $query) => $query->latest('tanggal_pemeriksaan')->latest('id'))
+            ->when($startDate !== '', fn (Builder $query) => $query->whereDate('tanggal_pemeriksaan', '>=', $startDate))
+            ->when($endDate !== '', fn (Builder $query) => $query->whereDate('tanggal_pemeriksaan', '<=', $endDate))
             ->paginate(10)
             ->withQueryString();
 
-        $ibuHamils = IbuHamil::query()->orderBy('nama_ibu')->get();
+        $ibuHamils = $this->visibleIbuHamils($request)->orderBy('nama_ibu')->get();
 
         return view('ibu_growth_records.index', compact(
             'ibuGrowthRecords',
@@ -58,6 +88,8 @@ class IbuGrowthRecordController extends Controller
             'ibuHamilId',
             'sort',
             'ibuHamils',
+            'startDate',
+            'endDate',
         ));
     }
 
@@ -66,7 +98,7 @@ class IbuGrowthRecordController extends Controller
      */
     public function create(Request $request): View
     {
-        $ibuHamils = IbuHamil::query()->orderBy('nama_ibu')->get();
+        $ibuHamils = $this->visibleIbuHamils($request)->orderBy('nama_ibu')->get();
         $selectedIbuHamilId = $request->integer('ibu_hamil_id') ?: null;
 
         return view('ibu_growth_records.create', compact('ibuHamils', 'selectedIbuHamilId'));
@@ -77,7 +109,10 @@ class IbuGrowthRecordController extends Controller
      */
     public function store(StoreIbuGrowthRecordRequest $request): RedirectResponse
     {
-        $ibuGrowthRecord = IbuGrowthRecord::create($request->validated());
+        $data = $request->validated();
+        $ibuHamil = IbuHamil::query()->findOrFail($data['ibu_hamil_id']);
+        $this->authorize('create', [IbuGrowthRecord::class, $ibuHamil]);
+        $ibuGrowthRecord = IbuGrowthRecord::create($data);
 
         return redirect()
             ->route('ibu-growth-records.show', $ibuGrowthRecord)
@@ -97,9 +132,9 @@ class IbuGrowthRecordController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(IbuGrowthRecord $ibuGrowthRecord): View
+    public function edit(Request $request, IbuGrowthRecord $ibuGrowthRecord): View
     {
-        $ibuHamils = IbuHamil::query()->orderBy('nama_ibu')->get();
+        $ibuHamils = $this->visibleIbuHamils($request)->orderBy('nama_ibu')->get();
         $selectedIbuHamilId = $ibuGrowthRecord->ibu_hamil_id;
         $ibuGrowthRecord->load('ibuHamil');
 
@@ -115,7 +150,11 @@ class IbuGrowthRecordController extends Controller
      */
     public function update(UpdateIbuGrowthRecordRequest $request, IbuGrowthRecord $ibuGrowthRecord): RedirectResponse
     {
-        if (! $ibuGrowthRecord->update($request->validated())) {
+        $data = $request->validated();
+        $ibuHamil = IbuHamil::query()->findOrFail($data['ibu_hamil_id']);
+        $this->authorize('create', [IbuGrowthRecord::class, $ibuHamil]);
+
+        if (! $ibuGrowthRecord->update($data)) {
             return back()->withInput()->with('error', 'Catatan gizi ibu hamil gagal diperbarui. Silakan coba kembali.');
         }
 
@@ -138,5 +177,18 @@ class IbuGrowthRecordController extends Controller
         return redirect()
             ->route('ibu-growth-records.index')
             ->with('success', 'Catatan gizi ibu hamil berhasil dihapus.');
+    }
+
+    private function visibleIbuHamils(Request $request): Builder
+    {
+        $user = $request->user();
+
+        return IbuHamil::query()
+            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+                'familyUsers',
+                fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            ));
     }
 }

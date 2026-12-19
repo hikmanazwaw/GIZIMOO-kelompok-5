@@ -11,9 +11,11 @@
             <h1 class="h2 mt-3 mb-1">Detail Riwayat Imunisasi</h1>
             <p class="text-secondary mb-0">Informasi vaksin dan identitas {{ $immunization->balita->nama_anak }}.</p>
         </div>
-        <a href="{{ route('immunizations.edit', $immunization) }}" class="btn btn-gizimoo">
-            <i class="bi bi-pencil me-1"></i> Ubah Imunisasi
-        </a>
+        @can('update', $immunization)
+            <a href="{{ route('immunizations.edit', $immunization) }}" class="btn btn-gizimoo">
+                <i class="bi bi-pencil me-1"></i> Ubah Imunisasi
+            </a>
+        @endcan
     </div>
 
     <div class="row g-4">
@@ -71,12 +73,16 @@
         </div>
     </div>
 
-    <div class="d-flex gap-2 mt-4">
-        <a href="{{ route('immunizations.edit', $immunization) }}" class="btn btn-gizimoo">Ubah</a>
-        <form action="{{ route('immunizations.destroy', $immunization) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus riwayat imunisasi ini?')">
-            @csrf
-            @method('DELETE')
-            <button type="submit" class="btn btn-outline-danger">Hapus</button>
-        </form>
-    </div>
+    @can('update', $immunization)
+        <div class="d-flex gap-2 mt-4">
+            <a href="{{ route('immunizations.edit', $immunization) }}" class="btn btn-gizimoo">Ubah</a>
+            @can('delete', $immunization)
+                <form action="{{ route('immunizations.destroy', $immunization) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus riwayat imunisasi ini?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="btn btn-outline-danger">Hapus</button>
+                </form>
+            @endcan
+        </div>
+    @endcan
 @endsection

@@ -9,49 +9,70 @@ use App\Models\IbuGrowthRecord;
 use App\Models\IbuHamil;
 use App\Models\IbuImmunization;
 use App\Models\Immunization;
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 
 class MonitoringController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $user = $request->user();
+        $balitas = $this->visibleBalitas($user);
+        $ibuHamils = $this->visibleIbuHamils($user);
+        $growthRecords = GrowthRecord::query()->whereHas(
+            'balita',
+            fn (Builder $query) => $this->applyBalitaScope($query, $user),
+        );
+        $ibuGrowthRecords = IbuGrowthRecord::query()->whereHas(
+            'ibuHamil',
+            fn (Builder $query) => $this->applyIbuHamilScope($query, $user),
+        );
+        $immunizations = Immunization::query()->whereHas(
+            'balita',
+            fn (Builder $query) => $this->applyBalitaScope($query, $user),
+        );
+        $ibuImmunizations = IbuImmunization::query()->whereHas(
+            'ibuHamil',
+            fn (Builder $query) => $this->applyIbuHamilScope($query, $user),
+        );
+
         /** @var list<array{label: string, count: int, icon: string, route: string}> $statistics */
         $statistics = [
             [
                 'label' => 'Balita terdaftar',
-                'count' => Balita::query()->count(),
+                'count' => $balitas->count(),
                 'icon' => 'bi-emoji-smile',
                 'route' => 'balita.index',
             ],
             [
                 'label' => 'Ibu hamil terdaftar',
-                'count' => IbuHamil::query()->count(),
+                'count' => $ibuHamils->count(),
                 'icon' => 'bi-person-heart',
                 'route' => 'ibu-hamils.index',
             ],
             [
                 'label' => 'Catatan gizi balita',
-                'count' => GrowthRecord::query()->count(),
+                'count' => $growthRecords->count(),
                 'icon' => 'bi-graph-up-arrow',
                 'route' => 'growth-records.index',
             ],
             [
                 'label' => 'Catatan gizi ibu',
-                'count' => IbuGrowthRecord::query()->count(),
+                'count' => $ibuGrowthRecords->count(),
                 'icon' => 'bi-heart-pulse',
                 'route' => 'ibu-growth-records.index',
             ],
             [
                 'label' => 'Imunisasi balita',
-                'count' => Immunization::query()->count(),
+                'count' => $immunizations->count(),
                 'icon' => 'bi-shield-check',
                 'route' => 'immunizations.index',
             ],
             [
                 'label' => 'Imunisasi ibu',
-                'count' => IbuImmunization::query()->count(),
+                'count' => $ibuImmunizations->count(),
                 'icon' => 'bi-prescription2',
                 'route' => 'ibu-immunizations.index',
             ],
@@ -70,10 +91,12 @@ class MonitoringController extends Controller
     {
         $search = $request->string('search')->trim()->toString();
         $status = $request->string('status')->toString();
+        $user = $request->user();
         $statuses = ['Sudah Diberikan', 'Terjadwal', 'Terlambat'];
 
         $immunizations = Immunization::query()
             ->with('balita')
+            ->whereHas('balita', fn (Builder $query) => $this->applyBalitaScope($query, $user))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
@@ -93,6 +116,7 @@ class MonitoringController extends Controller
 
         $ibuImmunizations = IbuImmunization::query()
             ->with('ibuHamil')
+            ->whereHas('ibuHamil', fn (Builder $query) => $this->applyIbuHamilScope($query, $user))
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->whereHas('ibuHamil', function (Builder $ibuHamilQuery) use ($search): void {
@@ -117,5 +141,51 @@ class MonitoringController extends Controller
             'status',
             'statuses',
         ));
+    }
+
+    private function visibleBalitas(User $user): Builder
+    {
+        return $this->applyBalitaScope(Balita::query(), $user);
+    }
+
+    private function visibleIbuHamils(User $user): Builder
+    {
+        return $this->applyIbuHamilScope(IbuHamil::query(), $user);
+    }
+
+    private function applyBalitaScope(Builder $query, User $user): Builder
+    {
+        if ($user->isKader()) {
+            return $user->posyandu_id === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('posyandu_id', $user->posyandu_id);
+        }
+
+        if ($user->isKeluarga()) {
+            return $query->whereHas(
+                'familyUsers',
+                fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            );
+        }
+
+        return $query;
+    }
+
+    private function applyIbuHamilScope(Builder $query, User $user): Builder
+    {
+        if ($user->isKader()) {
+            return $user->posyandu_id === null
+                ? $query->whereRaw('1 = 0')
+                : $query->where('posyandu_id', $user->posyandu_id);
+        }
+
+        if ($user->isKeluarga()) {
+            return $query->whereHas(
+                'familyUsers',
+                fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
+            );
+        }
+
+        return $query;
     }
 }

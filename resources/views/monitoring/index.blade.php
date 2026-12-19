@@ -1,23 +1,56 @@
 @extends('layouts.app')
 
-@section('title', 'Pemantauan Status Gizi Ibu & Balita')
+@section('title', 'Pemantauan Kesehatan Ibu dan Anak')
 
 @section('content')
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <p class="text-uppercase small fw-bold text-success mb-2">Dashboard Posyandu</p>
-            <h1 class="h2 mb-1">Pemantauan Status Gizi Ibu &amp; Balita</h1>
-            <p class="text-secondary mb-0">Ringkasan data keluarga, pemeriksaan, imunisasi, dan bidan.</p>
+            <h1 class="h2 mb-1">Pemantauan Kesehatan Ibu dan Anak</h1>
+            <p class="text-secondary mb-0">Pantau kondisi kesehatan ibu hamil dan perkembangan pertumbuhan balita melalui pencatatan Posyandu secara terstruktur dan berkala.</p>
         </div>
         <a href="{{ route('monitoring.immunizations') }}" class="btn btn-gizimoo">
             <i class="bi bi-shield-check me-1"></i> Riwayat Imunisasi
         </a>
     </div>
 
-    <div class="alert alert-warning border-0 rounded-4" role="note">
+    <div class="alert alert-success border-0 rounded-4" role="note">
         <i class="bi bi-info-circle me-1"></i>
-        Data pada lingkungan ini merupakan data simulasi untuk pengembangan, bukan data pasien atau diagnosis medis.
+        Ringkasan ini membantu pemantauan berkala dan bukan diagnosis medis. Interpretasi kondisi tetap dilakukan tenaga kesehatan.
     </div>
+
+    <section class="mb-4" aria-label="Kategori pemantauan">
+        <div class="row g-3">
+            <div class="col-12 col-md-6">
+                <a href="{{ route('ibu-hamils.index') }}" class="card page-card h-100 text-decoration-none text-reset">
+                    <div class="card-body d-flex align-items-center gap-3 p-4">
+                        <span class="rounded-4 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center fs-3 flex-shrink-0" style="width: 3.5rem; height: 3.5rem">
+                            <i class="bi bi-heart-pulse" aria-hidden="true"></i>
+                        </span>
+                        <span>
+                            <span class="d-block fw-bold fs-5">Pemantauan Ibu Hamil</span>
+                            <span class="d-block text-secondary">Pantau kondisi kesehatan dan status gizi ibu selama masa kehamilan.</span>
+                            <span class="d-inline-block text-success fw-semibold mt-2">Lihat Pemantauan <i class="bi bi-arrow-right"></i></span>
+                        </span>
+                    </div>
+                </a>
+            </div>
+            <div class="col-12 col-md-6">
+                <a href="{{ route('balita.index') }}" class="card page-card h-100 text-decoration-none text-reset">
+                    <div class="card-body d-flex align-items-center gap-3 p-4">
+                        <span class="rounded-4 bg-success-subtle text-success d-inline-flex align-items-center justify-content-center fs-3 flex-shrink-0" style="width: 3.5rem; height: 3.5rem">
+                            <i class="bi bi-emoji-smile" aria-hidden="true"></i>
+                        </span>
+                        <span>
+                            <span class="d-block fw-bold fs-5">Pemantauan Balita</span>
+                            <span class="d-block text-secondary">Pantau perkembangan pertumbuhan balita melalui pencatatan berkala.</span>
+                            <span class="d-inline-block text-success fw-semibold mt-2">Lihat Pemantauan <i class="bi bi-arrow-right"></i></span>
+                        </span>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </section>
 
     <section aria-label="Ringkasan pemantauan">
         <div class="row g-3">
