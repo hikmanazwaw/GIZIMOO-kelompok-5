@@ -4,6 +4,9 @@ namespace App\Providers;
 
 use App\Models\Balita;
 use App\Models\Bidan;
+use App\Models\Consultation;
+use App\Models\ConsultationAvailabilitySlot;
+use App\Models\ConsultationCategory;
 use App\Models\GrowthRecord;
 use App\Models\IbuGrowthRecord;
 use App\Models\IbuHamil;
@@ -15,6 +18,9 @@ use App\Models\Posyandu;
 use App\Models\User;
 use App\Policies\BalitaPolicy;
 use App\Policies\BidanPolicy;
+use App\Policies\ConsultationAvailabilitySlotPolicy;
+use App\Policies\ConsultationCategoryPolicy;
+use App\Policies\ConsultationPolicy;
 use App\Policies\GrowthRecordPolicy;
 use App\Policies\IbuGrowthRecordPolicy;
 use App\Policies\IbuHamilPolicy;
@@ -51,6 +57,9 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(IbuImmunization::class, IbuImmunizationPolicy::class);
         Gate::policy(MaternalTetanusStatus::class, MaternalTetanusStatusPolicy::class);
         Gate::policy(Bidan::class, BidanPolicy::class);
+        Gate::policy(Consultation::class, ConsultationPolicy::class);
+        Gate::policy(ConsultationAvailabilitySlot::class, ConsultationAvailabilitySlotPolicy::class);
+        Gate::policy(ConsultationCategory::class, ConsultationCategoryPolicy::class);
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Posyandu::class, PosyanduPolicy::class);
     }

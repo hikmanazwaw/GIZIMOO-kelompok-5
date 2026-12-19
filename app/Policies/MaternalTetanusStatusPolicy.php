@@ -10,7 +10,7 @@ class MaternalTetanusStatusPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return ! $user->isBidan();
     }
 
     public function view(User $user, MaternalTetanusStatus $maternalTetanusStatus): bool

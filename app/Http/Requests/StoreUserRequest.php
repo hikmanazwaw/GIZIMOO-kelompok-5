@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreUserRequest extends FormRequest
 {
@@ -18,8 +19,14 @@ class StoreUserRequest extends FormRequest
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'role' => ['required', 'in:admin,kader,keluarga'],
+            'role' => ['required', 'in:admin,kader,keluarga,bidan'],
             'posyandu_id' => ['nullable', 'required_if:role,kader', 'exists:posyandus,id'],
+            'bidan_id' => [
+                'exclude_unless:role,bidan',
+                'required_if:role,bidan',
+                'integer',
+                Rule::exists('bidans', 'id')->whereNull('user_id'),
+            ],
             'password' => ['required', 'string', 'min:12', 'confirmed'],
             'balita_ids' => ['nullable', 'array'],
             'balita_ids.*' => ['integer', 'distinct', 'exists:balitas,id'],

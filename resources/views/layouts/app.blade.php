@@ -47,20 +47,50 @@
             <div class="collapse navbar-collapse" id="mainNavigation">
                 <div class="navbar-nav ms-auto">
                     <a class="nav-link" href="{{ route('about') }}">Tentang GIZIMOO</a>
-                    <a class="nav-link" href="{{ route('monitoring.index') }}">Pemantauan</a>
-                    <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
-                    <a class="nav-link" href="{{ route('bidans.index') }}">Data Bidan</a>
-                    <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
-                    <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
-                    <a class="nav-link" href="{{ route('ibu-growth-records.index') }}">Gizi Ibu</a>
-                    <a class="nav-link" href="{{ route('immunization-timelines.index') }}">Jadwal Imunisasi</a>
-                    <a class="nav-link" href="{{ route('reminders.index') }}">Pengingat</a>
-                    <a class="nav-link" href="{{ route('monitoring.immunizations') }}">Riwayat Imunisasi</a>
-                    <a class="nav-link" href="{{ route('ibu-immunizations.index') }}">Imunisasi Ibu</a>
                     @auth
                         @if (auth()->user()->isAdmin())
+                            <a class="nav-link" href="{{ route('monitoring.index') }}">Pemantauan</a>
+                            <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
+                            <a class="nav-link" href="{{ route('bidans.index') }}">Data Bidan</a>
+                            <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
+                            <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
+                            <a class="nav-link" href="{{ route('ibu-growth-records.index') }}">Gizi Ibu</a>
+                            <a class="nav-link" href="{{ route('immunization-timelines.index') }}">Jadwal Imunisasi</a>
+                            <a class="nav-link" href="{{ route('reminders.index') }}">Pengingat</a>
+                            <a class="nav-link" href="{{ route('monitoring.immunizations') }}">Riwayat Imunisasi</a>
+                            <a class="nav-link" href="{{ route('ibu-immunizations.index') }}">Imunisasi Ibu</a>
+                            <a class="nav-link" href="{{ route('consultations.index') }}">Konsultasi Bidan</a>
                             <a class="nav-link" href="{{ route('users.index') }}">Akun Pengguna</a>
                             <a class="nav-link" href="{{ route('posyandus.index') }}">Data Posyandu</a>
+                            <a class="nav-link" href="{{ route('consultation-categories.index') }}">Kategori Konsultasi</a>
+                        @elseif (auth()->user()->isBidan())
+                            <a class="nav-link" href="{{ route('consultations.index') }}">
+                                Konsultasi Bidan
+                                @if (auth()->user()->unreadNotifications()->count() > 0)
+                                    <span class="badge rounded-pill text-bg-success">{{ auth()->user()->unreadNotifications()->count() }}</span>
+                                @endif
+                            </a>
+                            <a class="nav-link" href="{{ route('consultation-availability.index') }}">Ketersediaan</a>
+                            <a class="nav-link" href="{{ route('bidan-profile.edit') }}">Profil Bidan</a>
+                        @else
+                            <a class="nav-link" href="{{ route('monitoring.index') }}">Pemantauan</a>
+                            <a class="nav-link" href="{{ route('balita.index') }}">Profil Balita</a>
+                            <a class="nav-link" href="{{ route('bidans.index') }}">Data Bidan</a>
+                            <a class="nav-link" href="{{ route('ibu-hamils.index') }}">Ibu Hamil</a>
+                            <a class="nav-link" href="{{ route('growth-records.index') }}">Catatan Gizi</a>
+                            <a class="nav-link" href="{{ route('ibu-growth-records.index') }}">Gizi Ibu</a>
+                            <a class="nav-link" href="{{ route('immunization-timelines.index') }}">Jadwal Imunisasi</a>
+                            <a class="nav-link" href="{{ route('reminders.index') }}">Pengingat</a>
+                            <a class="nav-link" href="{{ route('monitoring.immunizations') }}">Riwayat Imunisasi</a>
+                            <a class="nav-link" href="{{ route('ibu-immunizations.index') }}">Imunisasi Ibu</a>
+                            @if (auth()->user()->isKeluarga())
+                                <a class="nav-link" href="{{ route('consultations.index') }}">
+                                    Konsultasi Bidan
+                                    @if (auth()->user()->unreadNotifications()->count() > 0)
+                                        <span class="badge rounded-pill text-bg-success">{{ auth()->user()->unreadNotifications()->count() }}</span>
+                                    @endif
+                                </a>
+                            @endif
                         @endif
                         <form action="{{ route('logout') }}" method="POST" class="d-flex align-items-center ms-lg-2">
                             @csrf

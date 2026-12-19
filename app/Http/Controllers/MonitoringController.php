@@ -18,6 +18,8 @@ class MonitoringController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Balita::class);
+
         $user = $request->user();
         $balitas = $this->visibleBalitas($user);
         $ibuHamils = $this->visibleIbuHamils($user);
@@ -89,6 +91,8 @@ class MonitoringController extends Controller
 
     public function immunizations(Request $request): View
     {
+        $this->authorize('viewAny', Immunization::class);
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', 'in:Sudah Diberikan,Terjadwal,Terlambat'],

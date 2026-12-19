@@ -18,6 +18,8 @@ class ImmunizationTimelineController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Immunization::class);
+
         $user = $request->user();
         $balitaScope = function (Builder $query) use ($user): void {
             if ($user->isKader()) {

@@ -1,6 +1,7 @@
 @php
     $selectedBalitaIds = old('balita_ids', $user->balitas->pluck('id')->all());
     $selectedIbuHamilIds = old('ibu_hamil_ids', $user->ibuHamils->pluck('id')->all());
+    $selectedBidanId = old('bidan_id', $user->bidan?->id);
 @endphp
 <form action="{{ $formAction }}" method="POST">
     @csrf
@@ -26,8 +27,19 @@
                 <option value="admin" @selected(old('role', $user->role) === 'admin')>Administrator</option>
                 <option value="kader" @selected(old('role', $user->role) === 'kader')>Kader Posyandu</option>
                 <option value="keluarga" @selected(old('role', $user->role) === 'keluarga')>Keluarga</option>
+                <option value="bidan" @selected(old('role', $user->role) === 'bidan')>Bidan</option>
             </select>
             @error('role') <div class="invalid-feedback">{{ $message }}</div> @enderror
+        </div>
+        <div class="col-md-6">
+            <label for="bidan_id" class="form-label">Profil bidan (wajib untuk akun bidan)</label>
+            <select id="bidan_id" name="bidan_id" class="form-select @error('bidan_id') is-invalid @enderror">
+                <option value="">Pilih profil bidan</option>
+                @foreach ($bidans as $bidan)
+                    <option value="{{ $bidan->id }}" @selected((string) $selectedBidanId === (string) $bidan->id)>{{ $bidan->nama_bidan }}</option>
+                @endforeach
+            </select>
+            @error('bidan_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
         <div class="col-md-6">
             <label for="posyandu_id" class="form-label">Posyandu tugas (wajib untuk kader)</label>

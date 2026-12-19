@@ -17,6 +17,8 @@ class ReminderController extends Controller
 {
     public function index(Request $request): View
     {
+        $this->authorize('viewAny', Immunization::class);
+
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
             'tab' => ['nullable', 'in:all,balita,ibu,history'],

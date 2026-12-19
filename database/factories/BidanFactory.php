@@ -21,6 +21,7 @@ class BidanFactory extends Factory
 
         // Seluruh data identitas, nomor STR/SIPB, dan kontak di factory ini adalah simulasi.
         return [
+            'user_id' => null,
             'nama_bidan' => $faker->randomElement([
                 'Dewi Anggraini, A.Md.Keb.',
                 'Siti Nurhaliza, S.Tr.Keb.',

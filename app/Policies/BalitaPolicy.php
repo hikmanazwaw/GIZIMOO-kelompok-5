@@ -9,7 +9,7 @@ class BalitaPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return ! $user->isBidan();
     }
 
     public function view(User $user, Balita $balita): bool

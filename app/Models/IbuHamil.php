@@ -124,4 +124,9 @@ class IbuHamil extends Model
     {
         return $this->hasMany(IbuGrowthRecord::class);
     }
+
+    public function consultations(): HasMany
+    {
+        return $this->hasMany(Consultation::class);
+    }
 }

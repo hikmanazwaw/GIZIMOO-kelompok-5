@@ -183,6 +183,12 @@ class BidanController extends Controller
      */
     public function destroy(Bidan $bidan): RedirectResponse
     {
+        if ($bidan->consultations()->exists()) {
+            return redirect()
+                ->route('bidans.show', $bidan)
+                ->with('error', 'Profil bidan tidak dapat dihapus karena memiliki riwayat konsultasi.');
+        }
+
         $foto = $bidan->foto;
 
         if (! $bidan->delete()) {

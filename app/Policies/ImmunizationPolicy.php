@@ -10,7 +10,7 @@ class ImmunizationPolicy
 {
     public function viewAny(User $user): bool
     {
-        return true;
+        return ! $user->isBidan();
     }
 
     public function view(User $user, Immunization $immunization): bool

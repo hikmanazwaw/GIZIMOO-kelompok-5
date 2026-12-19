@@ -6,7 +6,7 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <h1 class="h2 mb-1">Akun Pengguna</h1>
-            <p class="text-secondary mb-0">Kelola akses admin, kader Posyandu, dan keluarga.</p>
+            <p class="text-secondary mb-0">Kelola akses admin, kader Posyandu, keluarga, dan bidan.</p>
         </div>
         <a href="{{ route('users.create') }}" class="btn btn-gizimoo"><i class="bi bi-person-plus me-1"></i> Tambah Akun</a>
     </div>
@@ -22,7 +22,7 @@
                     <label class="form-label" for="role">Peran</label>
                     <select class="form-select" id="role" name="role">
                         <option value="">Semua peran</option>
-                        @foreach (['admin' => 'Administrator', 'kader' => 'Kader Posyandu', 'keluarga' => 'Keluarga'] as $value => $label)
+                        @foreach (['admin' => 'Administrator', 'kader' => 'Kader Posyandu', 'keluarga' => 'Keluarga', 'bidan' => 'Bidan'] as $value => $label)
                             <option value="{{ $value }}" @selected($role === $value)>{{ $label }}</option>
                         @endforeach
                     </select>
@@ -38,15 +38,15 @@
             <div class="table-responsive">
                 <table class="table table-hover align-middle">
                     <thead>
-                        <tr><th>Nama</th><th>Email</th><th>Peran</th><th>Posyandu</th><th class="text-end">Aksi</th></tr>
+                        <tr><th>Nama</th><th>Email</th><th>Peran</th><th>Profil/Posyandu</th><th class="text-end">Aksi</th></tr>
                     </thead>
                     <tbody>
                         @forelse ($users as $user)
                             <tr>
                                 <td>{{ $user->name }}</td>
                                 <td>{{ $user->email }}</td>
-                                <td>{{ ['admin' => 'Administrator', 'kader' => 'Kader Posyandu', 'keluarga' => 'Keluarga'][$user->role] ?? $user->role }}</td>
-                                <td>{{ $user->posyandu?->name ?? '—' }}</td>
+                                <td>{{ ['admin' => 'Administrator', 'kader' => 'Kader Posyandu', 'keluarga' => 'Keluarga', 'bidan' => 'Bidan'][$user->role] ?? $user->role }}</td>
+                                <td>{{ $user->bidan?->nama_bidan ?? $user->posyandu?->name ?? '—' }}</td>
                                 <td class="text-end">
                                     <a href="{{ route('users.edit', $user) }}" class="btn btn-sm btn-outline-primary">Ubah</a>
                                     <form action="{{ route('users.destroy', $user) }}" method="POST" class="d-inline" onsubmit="return confirm('Hapus akun {{ $user->name }}?')">

@@ -3,6 +3,12 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BalitaController;
 use App\Http\Controllers\BidanController;
+use App\Http\Controllers\BidanProfileController;
+use App\Http\Controllers\ConsultationAvailabilitySlotController;
+use App\Http\Controllers\ConsultationCategoryController;
+use App\Http\Controllers\ConsultationController;
+use App\Http\Controllers\ConsultationMessageController;
+use App\Http\Controllers\ConsultationScheduleController;
 use App\Http\Controllers\GrowthRecordController;
 use App\Http\Controllers\IbuGrowthRecordController;
 use App\Http\Controllers\IbuHamilController;
@@ -29,6 +35,36 @@ Route::post('/login', [AuthController::class, 'store'])->name('login.store');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
+
+    Route::get('/konsultasi-bidan/ketersediaan', [ConsultationAvailabilitySlotController::class, 'index'])
+        ->name('consultation-availability.index');
+    Route::post('/konsultasi-bidan/ketersediaan', [ConsultationAvailabilitySlotController::class, 'store'])
+        ->name('consultation-availability.store');
+    Route::delete('/konsultasi-bidan/slot/{consultationAvailabilitySlot}', [ConsultationAvailabilitySlotController::class, 'destroy'])
+        ->name('consultation-availability.destroy');
+    Route::get('/konsultasi-bidan/buat', [ConsultationController::class, 'create'])->name('consultations.create');
+    Route::post('/konsultasi-bidan', [ConsultationController::class, 'store'])->name('consultations.store');
+    Route::get('/konsultasi-bidan', [ConsultationController::class, 'index'])->name('consultations.index');
+    Route::get('/konsultasi-bidan/{consultation}', [ConsultationController::class, 'show'])->name('consultations.show');
+    Route::post('/konsultasi-bidan/{consultation}/messages', [ConsultationMessageController::class, 'store'])
+        ->middleware('throttle:30,1')
+        ->name('consultations.messages.store');
+    Route::patch('/konsultasi-bidan/{consultation}/status', [ConsultationController::class, 'respond'])
+        ->name('consultations.respond');
+    Route::post('/konsultasi-bidan/{consultation}/jadwal', [ConsultationScheduleController::class, 'store'])
+        ->name('consultations.schedules.store');
+    Route::patch('/konsultasi-jadwal/{consultationSchedule}/respons', [ConsultationScheduleController::class, 'respond'])
+        ->name('consultation-schedules.respond');
+
+    Route::get('/admin/kategori-konsultasi', [ConsultationCategoryController::class, 'index'])
+        ->name('consultation-categories.index');
+    Route::post('/admin/kategori-konsultasi', [ConsultationCategoryController::class, 'store'])
+        ->name('consultation-categories.store');
+    Route::put('/admin/kategori-konsultasi/{consultation_category}', [ConsultationCategoryController::class, 'update'])
+        ->name('consultation-categories.update');
+
+    Route::get('/profil-bidan', [BidanProfileController::class, 'edit'])->name('bidan-profile.edit');
+    Route::put('/profil-bidan', [BidanProfileController::class, 'update'])->name('bidan-profile.update');
 
     Route::get('/pemantauan', [MonitoringController::class, 'index'])->name('monitoring.index');
     Route::get('/pemantauan/imunisasi', [MonitoringController::class, 'immunizations'])->name('monitoring.immunizations');

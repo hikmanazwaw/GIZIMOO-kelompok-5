@@ -52,6 +52,14 @@ class UserFactory extends Factory
         ]);
     }
 
+    public function bidan(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => UserRole::Bidan->value,
+            'posyandu_id' => null,
+        ]);
+    }
+
     /**
      * Indicate that the model's email address should be unverified.
      */

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreUserRequest;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\Balita;
+use App\Models\Bidan;
 use App\Models\IbuHamil;
 use App\Models\Posyandu;
 use App\Models\User;
@@ -14,6 +15,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
@@ -27,13 +29,13 @@ class UserController extends Controller
         $search = $request->string('search')->trim()->toString();
         $role = $request->string('role')->toString();
         $users = User::query()
-            ->with('posyandu')
+            ->with(['posyandu', 'bidan'])
             ->when($search !== '', fn (Builder $query) => $query->where(
                 fn (Builder $searchQuery) => $searchQuery
                     ->where('name', 'like', '%'.$search.'%')
                     ->orWhere('email', 'like', '%'.$search.'%'),
             ))
-            ->when(in_array($role, ['admin', 'kader', 'keluarga'], true), fn (Builder $query) => $query->where('role', $role))
+            ->when(in_array($role, ['admin', 'kader', 'keluarga', 'bidan'], true), fn (Builder $query) => $query->where('role', $role))
             ->orderBy('name')
             ->paginate(15)
             ->withQueryString();
@@ -51,12 +53,15 @@ class UserController extends Controller
         $data = $request->validated();
         $balitaIds = $data['balita_ids'] ?? [];
         $ibuHamilIds = $data['ibu_hamil_ids'] ?? [];
+        $bidanId = isset($data['bidan_id']) ? (int) $data['bidan_id'] : null;
         unset($data['balita_ids'], $data['ibu_hamil_ids']);
+        unset($data['bidan_id']);
 
-        $user = DB::transaction(function () use ($data, $balitaIds, $ibuHamilIds): User {
+        $user = DB::transaction(function () use ($data, $balitaIds, $ibuHamilIds, $bidanId): User {
             $user = User::create($data);
             $user->balitas()->sync($user->isKeluarga() ? $balitaIds : []);
             $user->ibuHamils()->sync($user->isKeluarga() ? $ibuHamilIds : []);
+            $this->syncBidanAccount($user, $user->isBidan() ? $bidanId : null);
 
             return $user;
         });
@@ -76,7 +81,9 @@ class UserController extends Controller
         $data = $request->validated();
         $balitaIds = $data['balita_ids'] ?? [];
         $ibuHamilIds = $data['ibu_hamil_ids'] ?? [];
+        $bidanId = isset($data['bidan_id']) ? (int) $data['bidan_id'] : null;
         unset($data['balita_ids'], $data['ibu_hamil_ids']);
+        unset($data['bidan_id']);
 
         if (empty($data['password'])) {
             unset($data['password']);
@@ -88,13 +95,14 @@ class UserController extends Controller
                 ->with('error', 'Akun administrator terakhir tidak dapat diturunkan perannya.');
         }
 
-        $updated = DB::transaction(function () use ($data, $balitaIds, $ibuHamilIds, $user): bool {
+        $updated = DB::transaction(function () use ($data, $balitaIds, $ibuHamilIds, $bidanId, $user): bool {
             if (! $user->update($data)) {
                 return false;
             }
 
             $user->balitas()->sync($user->isKeluarga() ? $balitaIds : []);
             $user->ibuHamils()->sync($user->isKeluarga() ? $ibuHamilIds : []);
+            $this->syncBidanAccount($user, $user->isBidan() ? $bidanId : null);
 
             return true;
         });
@@ -128,15 +136,41 @@ class UserController extends Controller
     }
 
     /**
-     * @return array{user: User, posyandus: Collection, balitas: Collection, ibuHamils: Collection}
+     * @return array{user: User, posyandus: Collection, balitas: Collection, ibuHamils: Collection, bidans: Collection}
      */
     private function formData(User $user): array
     {
         return [
-            'user' => $user->exists ? $user->load(['balitas', 'ibuHamils']) : $user,
+            'user' => $user->exists ? $user->load(['balitas', 'ibuHamils', 'bidan']) : $user,
             'posyandus' => Posyandu::query()->orderBy('name')->get(),
             'balitas' => Balita::query()->orderBy('nama_anak')->get(),
             'ibuHamils' => IbuHamil::query()->orderBy('nama_ibu')->get(),
+            'bidans' => Bidan::query()
+                ->where(fn (Builder $query) => $query
+                    ->whereNull('user_id')
+                    ->orWhere('user_id', $user->getKey()))
+                ->orderBy('nama_bidan')
+                ->get(),
         ];
+    }
+
+    private function syncBidanAccount(User $user, ?int $bidanId): void
+    {
+        Bidan::query()->where('user_id', $user->getKey())->update(['user_id' => null]);
+
+        if ($bidanId === null) {
+            return;
+        }
+
+        $linked = Bidan::query()
+            ->whereKey($bidanId)
+            ->whereNull('user_id')
+            ->update(['user_id' => $user->getKey()]);
+
+        if ($linked !== 1) {
+            throw ValidationException::withMessages([
+                'bidan_id' => 'Profil bidan tersebut sudah ditautkan ke akun lain.',
+            ]);
+        }
     }
 }
