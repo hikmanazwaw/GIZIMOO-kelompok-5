@@ -10,6 +10,8 @@ class Posyandu extends Model
 {
     use HasFactory;
 
+    public const SIMULATION_CODE = 'SIM-GIZIMOO-01';
+
     protected $fillable = ['name', 'code', 'address'];
 
     public function users(): HasMany

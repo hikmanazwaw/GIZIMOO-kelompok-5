@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Balita;
 use App\Models\GrowthRecord;
+use App\Models\Posyandu;
 use Database\Seeders\DatabaseSeeder;
 use Database\Seeders\GrowthRecordSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -185,17 +186,23 @@ class GrowthRecordControllerTest extends TestCase
             ->assertSeeText('Gizi Baik');
     }
 
-    public function test_seeder_creates_fifteen_records_using_existing_balitas_and_deletes_cascade(): void
+    public function test_database_seeder_creates_five_records_for_each_simulated_balita_and_preserves_existing_profiles(): void
     {
         $balitas = Balita::factory()->count(15)->create();
 
         $this->seed(DatabaseSeeder::class);
+        $simulationPosyandu = Posyandu::query()
+            ->where('code', Posyandu::SIMULATION_CODE)
+            ->firstOrFail();
+        $simulationBalitas = $simulationPosyandu->balitas()->get();
+        $simulationBalitaIds = $simulationBalitas->modelKeys();
 
-        $this->assertDatabaseCount('balitas', 15);
-        $this->assertDatabaseCount('growth_records', 15);
-        $this->assertSame(15, GrowthRecord::query()->whereIn('balita_id', $balitas->modelKeys())->count());
+        $this->assertDatabaseCount('balitas', 30);
+        $this->assertCount(15, $simulationBalitas);
+        $this->assertSame(75, GrowthRecord::query()->whereIn('balita_id', $simulationBalitaIds)->count());
+        $this->assertSame(0, GrowthRecord::query()->whereIn('balita_id', $balitas->modelKeys())->count());
 
-        foreach (GrowthRecord::query()->with('balita')->get() as $growthRecord) {
+        foreach (GrowthRecord::query()->whereIn('balita_id', $simulationBalitaIds)->with('balita')->get() as $growthRecord) {
             $this->assertGreaterThanOrEqual(2.5, (float) $growthRecord->berat_badan);
             $this->assertLessThanOrEqual(22, (float) $growthRecord->berat_badan);
             $this->assertGreaterThanOrEqual(45, (float) $growthRecord->tinggi_badan);
@@ -207,9 +214,11 @@ class GrowthRecordControllerTest extends TestCase
         }
 
         $this->seed(GrowthRecordSeeder::class);
-        $this->assertDatabaseCount('growth_records', 15);
+        $this->assertSame(75, GrowthRecord::query()->whereIn('balita_id', $simulationBalitaIds)->count());
 
-        $growthRecord = GrowthRecord::query()->firstOrFail();
+        $growthRecord = GrowthRecord::query()
+            ->whereIn('balita_id', $simulationBalitaIds)
+            ->firstOrFail();
         $this->delete(route('growth-records.destroy', $growthRecord))
             ->assertRedirect(route('growth-records.index'))
             ->assertSessionHas('success', 'Catatan gizi berhasil dihapus.');

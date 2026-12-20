@@ -66,7 +66,13 @@
                                 @auth
                                 <td class="text-nowrap">{{ $balita->nik_anak }}</td>
                                 @endauth
-                                <td>@guest Profil balita terpublikasi @else {{ $balita->nama_anak }} @endguest</td>
+                                <td>
+                                    @guest
+                                        {{ $balita->posyandu?->code === \App\Models\Posyandu::SIMULATION_CODE ? $balita->nama_anak : 'Profil balita terpublikasi' }}
+                                    @else
+                                        {{ $balita->nama_anak }}
+                                    @endguest
+                                </td>
                                 <td>{{ $balita->jenis_kelamin }}</td>
                                 @auth
                                 <td class="text-nowrap">{{ $balita->tanggal_lahir->format('d-m-Y') }}</td>

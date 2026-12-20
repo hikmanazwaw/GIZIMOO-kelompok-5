@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -16,6 +17,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new RuntimeException('Seeder data simulasi hanya dapat dijalankan pada lingkungan lokal atau pengujian.');
+        }
+
         DB::transaction(function (): void {
             if (! User::query()->where('email', 'test@example.com')->exists()) {
                 User::factory()->create([
@@ -25,13 +30,15 @@ class DatabaseSeeder extends Seeder
             }
 
             $this->call([
+                SimulationPosyanduSeeder::class,
                 BalitaSeeder::class,
+                IbuHamilSeeder::class,
+                BidanSeeder::class,
                 GrowthRecordSeeder::class,
                 ImmunizationSeeder::class,
-                IbuHamilSeeder::class,
                 IbuGrowthRecordSeeder::class,
                 IbuImmunizationSeeder::class,
-                BidanSeeder::class,
+                ConsultationSeeder::class,
             ]);
         });
     }

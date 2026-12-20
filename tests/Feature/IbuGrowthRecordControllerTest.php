@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\IbuGrowthRecord;
 use App\Models\IbuHamil;
+use App\Models\Posyandu;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -134,12 +135,16 @@ class IbuGrowthRecordControllerTest extends TestCase
         $this->assertModelMissing($record);
     }
 
-    public function test_database_seeder_creates_exactly_seven_maternal_growth_records(): void
+    public function test_database_seeder_creates_four_maternal_growth_records_for_each_profile(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $simulationPosyandu = Posyandu::query()
+            ->where('code', Posyandu::SIMULATION_CODE)
+            ->firstOrFail();
+        $ibuHamils = $simulationPosyandu->ibuHamils()->get();
 
-        $this->assertDatabaseCount('ibu_hamils', 7);
-        $this->assertDatabaseCount('ibu_growth_records', 7);
+        $this->assertCount(7, $ibuHamils);
+        $this->assertSame(28, IbuGrowthRecord::query()->whereIn('ibu_hamil_id', $ibuHamils->modelKeys())->count());
 
         foreach (IbuGrowthRecord::query()->get() as $record) {
             $this->assertNotNull(IbuHamil::query()->find($record->ibu_hamil_id));
