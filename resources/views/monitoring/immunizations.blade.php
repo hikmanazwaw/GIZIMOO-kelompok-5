@@ -9,7 +9,6 @@
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke pemantauan
             </a>
             <h1 class="h2 mt-3 mb-1">Riwayat Imunisasi</h1>
-            <p class="text-secondary mb-0">Riwayat balita dan ibu hamil ditampilkan terpisah agar identitas tidak tertukar.</p>
         </div>
     </div>
 
@@ -87,7 +86,7 @@
                         <tbody>
                             @forelse ($immunizations as $immunization)
                                 <tr>
-                                    <td>@guest Profil balita terpublikasi @else {{ $immunization->balita->nama_anak }} @endguest</td>
+                                    <td>{{ $immunization->balita->nama_anak }}</td>
                                     @auth <td class="text-nowrap">{{ $immunization->balita->nik_anak }}</td> @endauth
                                     <td>{{ $immunization->nama_imunisasi }}</td>
                                     <td class="text-nowrap">{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
@@ -148,7 +147,7 @@
                         <tbody>
                             @forelse ($ibuImmunizations as $immunization)
                                 <tr>
-                                    <td>@guest Profil ibu terpublikasi @else {{ $immunization->ibuHamil->nama_ibu }} @endguest</td>
+                                    <td>{{ $immunization->ibuHamil->nama_ibu }}</td>
                                     @auth <td class="text-nowrap">{{ $immunization->ibuHamil->nik_ibu }}</td> @endauth
                                     <td>{{ $immunization->nama_imunisasi }}</td>
                                     <td>{{ $immunization->jenis_imunisasi }}</td>

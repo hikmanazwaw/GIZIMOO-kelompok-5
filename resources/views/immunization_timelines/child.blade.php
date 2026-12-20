@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $profileLabel = auth()->guest() ? 'balita terpublikasi' : $balita->nama_anak;
+        $profileLabel = $balita->nama_anak;
     @endphp
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
         <div>
@@ -21,7 +21,7 @@
         <div class="card-body p-3 p-lg-4">
             <h2 class="h5 mb-3">Identitas Balita</h2>
             <div class="row g-3">
-                <div class="col-6 col-lg-3"><div class="small text-secondary">@guest Profil @else Nama @endguest</div><div class="fw-semibold">{{ $profileLabel }}</div></div>
+                <div class="col-6 col-lg-3"><div class="small text-secondary">Nama</div><div class="fw-semibold">{{ $profileLabel }}</div></div>
                 @auth
                     <div class="col-6 col-lg-3"><div class="small text-secondary">NIK</div><div class="fw-semibold">{{ $balita->nik_anak }}</div></div>
                     <div class="col-6 col-lg-3"><div class="small text-secondary">Tanggal lahir</div><div class="fw-semibold">{{ $balita->tanggal_lahir->translatedFormat('d F Y') }}</div></div>
@@ -59,7 +59,7 @@
                         <label for="status" class="form-label">Status</label>
                         <select id="status" name="status" class="form-select">
                             <option value="">Semua status</option>
-                            @foreach (['Jadwal Akan Datang', 'Sudah Diberikan', 'Terlewat', 'Perlu Verifikasi Riwayat', 'Belum Dijadwalkan'] as $status)
+                            @foreach (['Belum Diberikan', 'Jadwal Akan Datang', 'Sudah Diberikan', 'Terlewat', 'Perlu Tindak Lanjut', 'Perlu Verifikasi Riwayat', 'Belum Dijadwalkan'] as $status)
                                 <option value="{{ $status }}" @selected($statusFilter === $status)>{{ $status }}</option>
                             @endforeach
                         </select>
@@ -193,4 +193,7 @@
             </div>
         </div>
     </section>
+    <div class="alert alert-info mt-4 mb-0" role="note">
+        Data jadwal dan riwayat imunisasi yang ditampilkan merupakan data simulasi untuk keperluan demonstrasi dan pengujian sistem.
+    </div>
 @endsection

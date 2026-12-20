@@ -242,4 +242,7 @@
     <p class="small text-secondary mt-3 mb-0">
         Pengingat ditampilkan di halaman ini sesuai rentang pilihan. Jadwal imunisasi ibu dan vaksinasi lain harus ditetapkan berdasarkan riwayat pelayanan serta rekomendasi tenaga kesehatan.
     </p>
+    <p class="small text-secondary mt-2 mb-0">
+        Data jadwal dan riwayat imunisasi yang ditampilkan merupakan data simulasi untuk keperluan demonstrasi dan pengujian sistem.
+    </p>
 @endsection

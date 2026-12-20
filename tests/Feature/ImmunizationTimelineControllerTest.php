@@ -3,6 +3,9 @@
 namespace Tests\Feature;
 
 use App\Models\Balita;
+use App\Models\IbuHamil;
+use App\Models\IbuImmunization;
+use App\Models\Immunization;
 use App\Models\ImmunizationSchedule;
 use App\Models\Posyandu;
 use App\Models\User;
@@ -28,6 +31,51 @@ class ImmunizationTimelineControllerTest extends TestCase
                 'completed' => 0,
                 'follow_up' => 0,
             ]);
+    }
+
+    public function test_dashboard_lists_public_profiles_and_their_database_records_without_login(): void
+    {
+        $this->travelTo('2026-12-20 10:00:00');
+        $balita = Balita::factory()->create([
+            'nama_anak' => 'Nara Publik',
+            'is_public' => true,
+        ]);
+        $ibuHamil = IbuHamil::factory()->create([
+            'nama_ibu' => 'Sari Publik',
+            'is_public' => true,
+        ]);
+        Immunization::factory()->for($balita)->create([
+            'status' => 'Sudah Diberikan',
+            'tanggal_pemberian' => '2026-12-18',
+        ]);
+        IbuImmunization::factory()->for($ibuHamil)->create([
+            'status' => 'Terjadwal',
+            'tanggal_pemberian' => null,
+            'tanggal_jadwal' => '2026-12-22',
+        ]);
+
+        $this->get(route('immunization-timelines.index'))
+            ->assertOk()
+            ->assertSeeText('Imunisasi Balita')
+            ->assertSeeText('Imunisasi Ibu Hamil')
+            ->assertSeeText('Nara Publik')
+            ->assertSeeText('Data jadwal dan riwayat imunisasi yang ditampilkan merupakan data simulasi untuk keperluan demonstrasi dan pengujian sistem.')
+            ->assertViewHas('statistics', function (array $statistics): bool {
+                return $statistics['child_records'] === 1
+                    && $statistics['mother_records'] === 1
+                    && $statistics['completed'] === 1
+                    && $statistics['upcoming'] === 1;
+            });
+
+        $this->get(route('immunization-timelines.index', [
+            'tab' => 'ibu',
+            'search' => 'Sari',
+        ]))
+            ->assertOk()
+            ->assertSeeText('Sari Publik')
+            ->assertViewHas('ibuProfiles', function ($profiles): bool {
+                return $profiles->count() === 1;
+            });
     }
 
     public function test_child_timeline_uses_age_rules_and_marks_missing_past_history_for_verification(): void

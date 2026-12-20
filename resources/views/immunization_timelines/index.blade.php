@@ -34,49 +34,102 @@
         @endforeach
     </div>
 
-    <div class="row g-4">
-        <div class="col-12 col-lg-6">
-            <article class="card page-card h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-start gap-3">
-                        <span class="rounded-circle bg-success-subtle text-success p-3">
-                            <i class="bi bi-person-hearts fs-3" aria-hidden="true"></i>
-                        </span>
-                        <div>
-                            <h2 class="h4">Imunisasi Balita</h2>
-                            <p class="text-secondary">Pantau jadwal vaksinasi berdasarkan usia balita, konfigurasi jadwal, dan riwayat yang tercatat.</p>
-                        </div>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2 mt-3">
-                        <a href="{{ route('balita.index') }}" class="btn btn-gizimoo">Pilih Profil Balita</a>
-                        <a href="{{ route('monitoring.immunizations', ['category' => 'balita']) }}" class="btn btn-outline-secondary">Riwayat Balita</a>
-                    </div>
-                </div>
-            </article>
+    <section class="card page-card" aria-label="Daftar jadwal imunisasi per kategori">
+        <div class="card-header bg-white border-0 pt-3 px-3 px-lg-4">
+            <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-auto">
+                <li class="nav-item">
+                    <a class="nav-link text-nowrap {{ $tab === 'balita' ? 'active fw-semibold' : '' }}" href="{{ route('immunization-timelines.index', ['tab' => 'balita']) }}">
+                        Imunisasi Balita
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-nowrap {{ $tab === 'ibu' ? 'active fw-semibold' : '' }}" href="{{ route('immunization-timelines.index', ['tab' => 'ibu']) }}">
+                        Imunisasi Ibu Hamil
+                    </a>
+                </li>
+            </ul>
         </div>
-        <div class="col-12 col-lg-6">
-            <article class="card page-card h-100">
-                <div class="card-body p-4">
-                    <div class="d-flex align-items-start gap-3">
-                        <span class="rounded-circle bg-danger-subtle text-danger p-3">
-                            <i class="bi bi-heart-pulse fs-3" aria-hidden="true"></i>
-                        </span>
-                        <div>
-                            <h2 class="h4">Imunisasi Ibu Hamil</h2>
-                            <p class="text-secondary">Lihat riwayat Td/tetanus dan hasil skrining. Tanggal tindak lanjut hanya dicatat setelah diverifikasi tenaga kesehatan.</p>
-                        </div>
-                    </div>
-                    <div class="d-flex flex-wrap gap-2 mt-3">
-                        <a href="{{ route('ibu-hamils.index') }}" class="btn btn-gizimoo">Pilih Profil Ibu</a>
-                        <a href="{{ route('monitoring.immunizations', ['category' => 'ibu']) }}" class="btn btn-outline-secondary">Riwayat Ibu</a>
-                    </div>
+        <div class="card-body p-3 p-lg-4">
+            <form method="GET" class="row g-2 align-items-end mb-4">
+                <input type="hidden" name="tab" value="{{ $tab }}">
+                <div class="col-12 col-md">
+                    <label for="immunization-search" class="form-label">Cari profil</label>
+                    <input type="search" id="immunization-search" name="search" value="{{ $search }}" class="form-control" placeholder="{{ $tab === 'balita' ? 'Nama balita' : 'Nama ibu hamil' }}">
                 </div>
-            </article>
+                <div class="col-6 col-md-3">
+                    <label for="immunization-sort" class="form-label">Urutkan</label>
+                    <select id="immunization-sort" name="sort" class="form-select">
+                        <option value="nama" @selected($sort === 'nama')>Nama</option>
+                        <option value="tanggal" @selected($sort === 'tanggal')>Tanggal jadwal</option>
+                    </select>
+                </div>
+                <div class="col-6 col-md-auto d-flex gap-2">
+                    <button type="submit" class="btn btn-gizimoo">Terapkan</button>
+                    @if ($search !== '' || $sort !== 'nama')
+                        <a href="{{ route('immunization-timelines.index', ['tab' => $tab]) }}" class="btn btn-outline-secondary">Reset</a>
+                    @endif
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Profil</th>
+                            <th>Jumlah jadwal</th>
+                            <th>Sudah diberikan</th>
+                            <th>Terlewat</th>
+                            <th class="text-end">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if ($tab === 'balita')
+                            @forelse ($balitaProfiles as $balita)
+                                <tr>
+                                    <td><div class="fw-semibold">{{ $balita->nama_anak }}</div></td>
+                                    <td>{{ $balita->immunizations_count }}</td>
+                                    <td>{{ $balita->completed_immunizations_count }}</td>
+                                    <td>{{ $balita->overdue_immunizations_count }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ route('immunization-timelines.child', $balita) }}" class="btn btn-sm btn-outline-secondary">Lihat Detail</a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada profil balita dengan jadwal imunisasi.</td></tr>
+                            @endforelse
+                        @else
+                            @forelse ($ibuProfiles as $ibuHamil)
+                                <tr>
+                                    <td><div class="fw-semibold">{{ $ibuHamil->nama_ibu }}</div></td>
+                                    <td>{{ $ibuHamil->immunizations_count }}</td>
+                                    <td>{{ $ibuHamil->completed_immunizations_count }}</td>
+                                    <td>{{ $ibuHamil->overdue_immunizations_count }}</td>
+                                    <td class="text-end">
+                                        <a href="{{ route('immunization-timelines.mother', $ibuHamil) }}" class="btn btn-sm btn-outline-secondary">Lihat Detail</a>
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada profil ibu hamil dengan jadwal imunisasi.</td></tr>
+                            @endforelse
+                        @endif
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-3">
+                {{ ($tab === 'balita' ? $balitaProfiles : $ibuProfiles)->links('pagination::bootstrap-5') }}
+            </div>
         </div>
+    </section>
+
+    <div class="d-flex flex-wrap gap-2 mt-3">
+        <a href="{{ route('reminders.index', ['tab' => 'balita']) }}" class="btn btn-outline-success">Pengingat Balita</a>
+        <a href="{{ route('reminders.index', ['tab' => 'ibu']) }}" class="btn btn-outline-danger">Pengingat Ibu Hamil</a>
+        <a href="{{ route('monitoring.immunizations') }}" class="btn btn-outline-secondary">Riwayat Pemantauan</a>
     </div>
 
     <div class="alert alert-info mt-4 mb-0" role="note">
-        Jadwal balita mengikuti konfigurasi yang mencantumkan sumber dan versi. Jadwal Td ibu tidak dibuat otomatis; silakan konfirmasi dengan bidan.
+        Data jadwal dan riwayat imunisasi yang ditampilkan merupakan data simulasi untuk keperluan demonstrasi dan pengujian sistem.
     </div>
 
     @can('viewAny', App\Models\ImmunizationSchedule::class)

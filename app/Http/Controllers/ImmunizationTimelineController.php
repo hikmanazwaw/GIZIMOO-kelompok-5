@@ -23,6 +23,15 @@ class ImmunizationTimelineController extends Controller
             $this->authorize('viewAny', Immunization::class);
         }
 
+        $filters = $request->validate([
+            'tab' => ['nullable', 'in:balita,ibu'],
+            'search' => ['nullable', 'string', 'max:100'],
+            'sort' => ['nullable', 'in:nama,tanggal'],
+        ]);
+        $tab = $filters['tab'] ?? 'balita';
+        $search = trim($filters['search'] ?? '');
+        $sort = $filters['sort'] ?? 'nama';
+
         $balitaScope = function (Builder $query) use ($user): void {
             if ($user === null) {
                 $query->where('is_public', true);
@@ -44,6 +53,52 @@ class ImmunizationTimelineController extends Controller
 
         $childRecords = Immunization::query()->whereHas('balita', $balitaScope);
         $motherRecords = IbuImmunization::query()->whereHas('ibuHamil', $ibuScope);
+        $balitaProfiles = Balita::query()
+            ->where($balitaScope)
+            ->when($search !== '', fn (Builder $query) => $query->where('nama_anak', 'like', '%'.$search.'%'))
+            ->withCount([
+                'immunizations',
+                'immunizations as completed_immunizations_count' => fn (Builder $query) => $query->where('status', 'Sudah Diberikan'),
+                'immunizations as overdue_immunizations_count' => fn (Builder $query) => $query
+                    ->where('status', '!=', 'Sudah Diberikan')
+                    ->where(function (Builder $query): void {
+                        $query->where('status', 'Terlambat')
+                            ->orWhere(function (Builder $dateQuery): void {
+                                $dateQuery->whereDate('tanggal_jadwal', '<', today())
+                                    ->orWhereDate('tanggal_imunisasi_berikutnya', '<', today());
+                            });
+                    }),
+            ])
+            ->when($sort === 'tanggal', fn (Builder $query) => $query
+                ->orderByDesc(Balita::query()->selectRaw('MAX(tanggal_jadwal)')
+                    ->from('immunizations')
+                    ->whereColumn('immunizations.balita_id', 'balitas.id')))
+            ->when($sort === 'nama', fn (Builder $query) => $query->orderBy('nama_anak'))
+            ->paginate(10)
+            ->withQueryString();
+        $ibuProfiles = IbuHamil::query()
+            ->where($ibuScope)
+            ->when($search !== '', fn (Builder $query) => $query->where('nama_ibu', 'like', '%'.$search.'%'))
+            ->withCount([
+                'immunizations',
+                'immunizations as completed_immunizations_count' => fn (Builder $query) => $query->where('status', 'Sudah Diberikan'),
+                'immunizations as overdue_immunizations_count' => fn (Builder $query) => $query
+                    ->where('status', '!=', 'Sudah Diberikan')
+                    ->where(function (Builder $query): void {
+                        $query->where('status', 'Terlambat')
+                            ->orWhere(function (Builder $dateQuery): void {
+                                $dateQuery->whereDate('tanggal_jadwal', '<', today())
+                                    ->orWhereDate('tanggal_imunisasi_berikutnya', '<', today());
+                            });
+                    }),
+            ])
+            ->when($sort === 'tanggal', fn (Builder $query) => $query
+                ->orderByDesc(IbuHamil::query()->selectRaw('MAX(tanggal_jadwal)')
+                    ->from('ibu_immunizations')
+                    ->whereColumn('ibu_immunizations.ibu_hamil_id', 'ibu_hamils.id')))
+            ->when($sort === 'nama', fn (Builder $query) => $query->orderBy('nama_ibu'))
+            ->paginate(10)
+            ->withQueryString();
         $statistics = [
             'child_records' => (clone $childRecords)->count(),
             'mother_records' => (clone $motherRecords)->count(),
@@ -83,7 +138,14 @@ class ImmunizationTimelineController extends Controller
                     ->count(),
         ];
 
-        return view('immunization_timelines.index', compact('statistics'));
+        return view('immunization_timelines.index', compact(
+            'statistics',
+            'tab',
+            'search',
+            'sort',
+            'balitaProfiles',
+            'ibuProfiles',
+        ));
     }
 
     public function child(Request $request, Balita $balita): View
@@ -96,7 +158,7 @@ class ImmunizationTimelineController extends Controller
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', 'in:Jadwal Akan Datang,Sudah Diberikan,Terlewat,Perlu Verifikasi Riwayat,Belum Dijadwalkan'],
+            'status' => ['nullable', 'in:Jadwal Akan Datang,Belum Diberikan,Sudah Diberikan,Terlewat,Perlu Tindak Lanjut,Perlu Verifikasi Riwayat,Belum Dijadwalkan'],
             'from' => ['nullable', 'date'],
             'to' => ['nullable', 'date', 'after_or_equal:from'],
         ]);
@@ -159,11 +221,17 @@ class ImmunizationTimelineController extends Controller
                 $scheduleDate = $item->record?->tanggal_jadwal
                     ?? $item->record?->tanggal_imunisasi_berikutnya
                     ?? $item->target_date;
+                $matchesStatus = $statusFilter === ''
+                    || $item->status === $statusFilter
+                    || (($statusFilter === 'Belum Diberikan' || $statusFilter === 'Jadwal Akan Datang')
+                        && $item->status === 'Jadwal Akan Datang')
+                    || ($statusFilter === 'Perlu Tindak Lanjut'
+                        && in_array($item->status, ['Perlu Verifikasi Riwayat', 'Terlewat'], true));
 
                 return ($search === ''
                         || str_contains(mb_strtolower($item->schedule->record_name), mb_strtolower($search))
                         || str_contains(mb_strtolower($item->schedule->immunizationType->name), mb_strtolower($search)))
-                    && ($statusFilter === '' || $item->status === $statusFilter)
+                    && $matchesStatus
                     && ($from === null || $scheduleDate->greaterThanOrEqualTo($from))
                     && ($to === null || $scheduleDate->lessThanOrEqualTo($to));
             })
@@ -187,6 +255,21 @@ class ImmunizationTimelineController extends Controller
             $this->authorize('view', $ibuHamil);
         }
 
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'jenis' => ['nullable', 'string', 'max:50'],
+            'status' => ['nullable', 'in:Jadwal Akan Datang,Belum Diberikan,Sudah Diberikan,Terlewat,Perlu Tindak Lanjut,Belum Dijadwalkan'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+            'sort' => ['nullable', 'in:tanggal,nama'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+        $jenisFilter = trim($filters['jenis'] ?? '');
+        $statusFilter = $filters['status'] ?? '';
+        $from = isset($filters['from']) ? Carbon::parse($filters['from']) : null;
+        $to = isset($filters['to']) ? Carbon::parse($filters['to']) : null;
+        $sort = $filters['sort'] ?? 'tanggal';
+
         $ibuHamil->load([
             'immunizations' => fn (HasMany $query) => $query->latest('tanggal_pemberian')->latest('id'),
             ...($request->user() !== null ? [
@@ -194,6 +277,42 @@ class ImmunizationTimelineController extends Controller
                 'maternalTetanusStatuses.recordedBy',
             ] : []),
         ]);
+        $maternalImmunizations = $ibuHamil->immunizations
+            ->filter(function (IbuImmunization $record) use ($search, $jenisFilter, $statusFilter, $from, $to): bool {
+                $scheduledDate = $record->tanggal_jadwal ?? $record->tanggal_imunisasi_berikutnya;
+                $displayStatus = $record->status === 'Sudah Diberikan' || $record->tanggal_pemberian !== null
+                    ? 'Sudah Diberikan'
+                    : ($record->status === 'Terlambat' || ($scheduledDate !== null && $scheduledDate->lt(today()))
+                        ? 'Terlewat'
+                        : ($scheduledDate !== null
+                            ? 'Belum Diberikan'
+                            : 'Belum Dijadwalkan'));
+                $matchesStatus = $statusFilter === ''
+                    || $displayStatus === $statusFilter
+                    || ($statusFilter === 'Perlu Tindak Lanjut' && $displayStatus === 'Terlewat');
+
+                return ($search === '' || str_contains(mb_strtolower($record->nama_imunisasi), mb_strtolower($search)))
+                    && ($jenisFilter === '' || $record->jenis_imunisasi === $jenisFilter)
+                    && $matchesStatus
+                    && ($from === null || ($scheduledDate !== null && $scheduledDate->greaterThanOrEqualTo($from)))
+                    && ($to === null || ($scheduledDate !== null && $scheduledDate->lessThanOrEqualTo($to)));
+            })
+            ->sortBy(function (IbuImmunization $record) use ($sort): string {
+                return $sort === 'nama'
+                    ? mb_strtolower($record->nama_imunisasi)
+                    : ($record->tanggal_jadwal?->toDateString()
+                        ?? $record->tanggal_imunisasi_berikutnya?->toDateString()
+                        ?? $record->tanggal_pemberian?->toDateString()
+                        ?? '9999-12-31');
+            })
+            ->values();
+        $ibuHamil->setRelation('immunizations', $maternalImmunizations);
+        $jenisOptions = $ibuHamil->immunizations
+            ->pluck('jenis_imunisasi')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
         $bidans = $request->user()?->canManageIbuHamil($ibuHamil)
             ? Bidan::query()->aktif()->orderBy('nama_bidan')->get()
             : collect();
@@ -229,6 +348,13 @@ class ImmunizationTimelineController extends Controller
             'bidans',
             'latestAssessment',
             'tetanusHistory',
+            'search',
+            'jenisFilter',
+            'statusFilter',
+            'from',
+            'to',
+            'sort',
+            'jenisOptions',
         ));
     }
 
