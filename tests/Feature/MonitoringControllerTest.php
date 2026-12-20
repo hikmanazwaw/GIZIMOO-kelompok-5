@@ -9,6 +9,7 @@ use App\Models\IbuGrowthRecord;
 use App\Models\IbuHamil;
 use App\Models\IbuImmunization;
 use App\Models\Immunization;
+use App\Models\Posyandu;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Auth;
@@ -133,10 +134,18 @@ class MonitoringControllerTest extends TestCase
     public function test_guest_can_view_published_child_measurements_and_immunization_without_identifiers(): void
     {
         Auth::logout();
+        $simulationPosyandu = Posyandu::query()->create([
+            'name' => 'Posyandu Simulasi',
+            'code' => Posyandu::SIMULATION_CODE,
+        ]);
         $balita = Balita::factory()->create([
             'is_public' => true,
             'nama_anak' => 'Nama Anak Privat',
             'nik_anak' => '3506014101240001',
+        ]);
+        Balita::factory()->for($simulationPosyandu)->create([
+            'is_public' => true,
+            'nama_anak' => 'Nama Simulasi Balita',
         ]);
         $growthRecord = GrowthRecord::factory()->for($balita)->create([
             'catatan' => 'Catatan pemeriksaan privat.',
@@ -154,6 +163,7 @@ class MonitoringControllerTest extends TestCase
         $this->get(route('balita.index'))
             ->assertOk()
             ->assertSeeText('Profil balita terpublikasi')
+            ->assertSeeText('Nama Simulasi Balita')
             ->assertDontSee('Nama Anak Privat', false);
         $this->get(route('growth-records.show', $growthRecord))
             ->assertOk()
@@ -180,12 +190,20 @@ class MonitoringControllerTest extends TestCase
     public function test_guest_can_view_published_maternal_health_records_without_identifiers(): void
     {
         Auth::logout();
+        $simulationPosyandu = Posyandu::query()->create([
+            'name' => 'Posyandu Simulasi',
+            'code' => Posyandu::SIMULATION_CODE,
+        ]);
         $ibuHamil = IbuHamil::factory()->create([
             'is_public' => true,
             'nama_ibu' => 'Nama Ibu Privat',
             'nik_ibu' => '3506014101990001',
             'hpht' => '2025-01-01',
             'hpl' => '2025-10-08',
+        ]);
+        IbuHamil::factory()->for($simulationPosyandu)->create([
+            'is_public' => true,
+            'nama_ibu' => 'Nama Simulasi Ibu',
         ]);
         $growthRecord = IbuGrowthRecord::factory()->for($ibuHamil)->create([
             'catatan' => 'Catatan pemeriksaan privat.',
@@ -200,6 +218,7 @@ class MonitoringControllerTest extends TestCase
             ->assertDontSeeText('3506014101990001');
         $this->get(route('ibu-hamils.index'))
             ->assertOk()
+            ->assertSeeText('Nama Simulasi Ibu')
             ->assertDontSee('Nama Ibu Privat', false);
         $this->get(route('ibu-growth-records.show', $growthRecord))
             ->assertOk()
@@ -298,10 +317,10 @@ class MonitoringControllerTest extends TestCase
 
         $this->assertDatabaseCount('balitas', 15);
         $this->assertDatabaseCount('ibu_hamils', 7);
-        $this->assertDatabaseCount('growth_records', 15);
-        $this->assertDatabaseCount('ibu_growth_records', 7);
-        $this->assertDatabaseCount('immunizations', 15);
-        $this->assertDatabaseCount('ibu_immunizations', 7);
+        $this->assertDatabaseCount('growth_records', 75);
+        $this->assertDatabaseCount('ibu_growth_records', 28);
+        $this->assertDatabaseCount('immunizations', 45);
+        $this->assertDatabaseCount('ibu_immunizations', 21);
         $this->assertDatabaseCount('bidans', 2);
 
         $this->assertSame(15, GrowthRecord::query()->distinct()->count('balita_id'));
@@ -329,10 +348,10 @@ class MonitoringControllerTest extends TestCase
 
         $this->assertDatabaseCount('balitas', 15);
         $this->assertDatabaseCount('ibu_hamils', 7);
-        $this->assertDatabaseCount('growth_records', 15);
-        $this->assertDatabaseCount('ibu_growth_records', 7);
-        $this->assertDatabaseCount('immunizations', 15);
-        $this->assertDatabaseCount('ibu_immunizations', 7);
+        $this->assertDatabaseCount('growth_records', 75);
+        $this->assertDatabaseCount('ibu_growth_records', 28);
+        $this->assertDatabaseCount('immunizations', 45);
+        $this->assertDatabaseCount('ibu_immunizations', 21);
         $this->assertDatabaseCount('bidans', 2);
     }
 }

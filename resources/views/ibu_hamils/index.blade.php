@@ -60,7 +60,13 @@
                             <tr>
                                 <td>{{ $ibuHamils->firstItem() + $loop->index }}</td>
                                 @auth <td class="text-nowrap">{{ $ibuHamil->nik_ibu }}</td> @endauth
-                                <td>@guest Profil ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} @endguest</td>
+                                <td>
+                                    @guest
+                                        {{ $ibuHamil->posyandu?->code === \App\Models\Posyandu::SIMULATION_CODE ? $ibuHamil->nama_ibu : 'Profil ibu terpublikasi' }}
+                                    @else
+                                        {{ $ibuHamil->nama_ibu }}
+                                    @endguest
+                                </td>
                                 @auth
                                 <td class="text-nowrap">{{ $ibuHamil->tanggal_lahir->format('d-m-Y') }}</td>
                                 <td>{{ $ibuHamil->umur }}</td>

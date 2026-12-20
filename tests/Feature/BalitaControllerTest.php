@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Balita;
+use App\Models\Posyandu;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -201,10 +202,14 @@ class BalitaControllerTest extends TestCase
     public function test_database_seeder_creates_fifteen_balitas_with_sixteen_digit_niks(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $simulationPosyandu = Posyandu::query()
+            ->where('code', Posyandu::SIMULATION_CODE)
+            ->firstOrFail();
+        $balitas = $simulationPosyandu->balitas()->get();
 
-        $this->assertDatabaseCount('balitas', 15);
+        $this->assertCount(15, $balitas);
 
-        foreach (Balita::query()->get() as $balita) {
+        foreach ($balitas as $balita) {
             $this->assertMatchesRegularExpression('/^(3506|3571)\d{12}$/', $balita->nik_anak);
             $tanggalLahirDiNik = substr($balita->nik_anak, 6, 6);
             $hariLahir = (int) $balita->tanggal_lahir->format('d');

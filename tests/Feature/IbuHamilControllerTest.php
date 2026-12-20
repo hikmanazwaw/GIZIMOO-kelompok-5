@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\IbuHamil;
+use App\Models\Posyandu;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -113,10 +114,14 @@ class IbuHamilControllerTest extends TestCase
     public function test_database_seeder_creates_exactly_seven_ibu_hamil_with_consistent_dates(): void
     {
         $this->seed(DatabaseSeeder::class);
+        $simulationPosyandu = Posyandu::query()
+            ->where('code', Posyandu::SIMULATION_CODE)
+            ->firstOrFail();
+        $ibuHamils = $simulationPosyandu->ibuHamils()->get();
 
-        $this->assertDatabaseCount('ibu_hamils', 7);
+        $this->assertCount(7, $ibuHamils);
 
-        foreach (IbuHamil::query()->get() as $ibuHamil) {
+        foreach ($ibuHamils as $ibuHamil) {
             $this->assertMatchesRegularExpression('/^\d{16}$/', $ibuHamil->nik_ibu);
             $this->assertSame(
                 $ibuHamil->hpht->copy()->addDays(280)->toDateString(),
