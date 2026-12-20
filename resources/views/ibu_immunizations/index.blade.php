@@ -43,7 +43,7 @@
                         <option value="">Semua ibu hamil</option>
                         @foreach ($ibuHamils as $ibuHamil)
                             <option value="{{ $ibuHamil->id }}" @selected($ibuHamilId === $ibuHamil->id)>
-                                @guest Profil ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} — {{ $ibuHamil->nik_ibu }} @endguest
+                                {{ $ibuHamil->nama_ibu }} — {{ $ibuHamil->nik_ibu }}
                             </option>
                         @endforeach
                     </select>
@@ -84,7 +84,7 @@
                         @forelse ($ibuImmunizations as $ibuImmunization)
                             <tr>
                                 <td>{{ $ibuImmunizations->firstItem() + $loop->index }}</td>
-                                <td>@guest Profil ibu terpublikasi @else {{ $ibuImmunization->ibuHamil->nama_ibu }} @endguest</td>
+                                <td>{{ $ibuImmunization->ibuHamil->nama_ibu }}</td>
                                 @auth <td class="text-nowrap">{{ $ibuImmunization->ibuHamil->nik_ibu }}</td> @endauth
                                 <td>{{ $ibuImmunization->nama_imunisasi }}</td>
                                 <td>{{ $ibuImmunization->jenis_imunisasi }}</td>

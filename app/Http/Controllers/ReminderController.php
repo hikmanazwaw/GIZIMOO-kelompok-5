@@ -294,13 +294,6 @@ class ReminderController extends Controller
         $reminder->complete_url = route($isChild ? 'immunizations.mark-given' : 'ibu-immunizations.mark-given', $reminder->record_id);
         $reminder->category_label = $isChild ? 'Balita' : 'Ibu';
 
-        if ($isPublicVisitor) {
-            $reminder->nama_peserta = 'Profil '.($isChild ? 'balita' : 'ibu').' terpublikasi';
-            $reminder->nik = null;
-            $reminder->tanggal_lahir_tampil = 'Disamarkan';
-            $reminder->lokasi = null;
-        }
-
         return $reminder;
     }
 

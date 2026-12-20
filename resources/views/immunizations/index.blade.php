@@ -73,7 +73,7 @@
                         @forelse ($immunizations as $immunization)
                             <tr>
                                 <td>{{ $immunizations->firstItem() + $loop->index }}</td>
-                                <td>@guest Profil balita terpublikasi @else {{ $immunization->balita->nama_anak }} @endguest</td>
+                                <td>{{ $immunization->balita->nama_anak }}</td>
                                 @auth <td class="text-nowrap">{{ $immunization->balita->nik_anak }}</td> @endauth
                                 <td>{{ $immunization->nama_imunisasi }}</td>
                                 <td class="text-nowrap">{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
