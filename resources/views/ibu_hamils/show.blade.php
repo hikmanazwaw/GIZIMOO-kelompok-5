@@ -11,6 +11,7 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('ibu-hamils.index') }}" class="btn btn-outline-secondary">Kembali</a>
+            <a href="{{ route('monitoring.index') }}" class="btn btn-outline-secondary">Pemantauan Gizi</a>
             <a href="{{ route('immunization-timelines.mother', $ibuHamil) }}" class="btn btn-outline-success">
                 <i class="bi bi-calendar2-heart me-1"></i> Jadwal Imunisasi
             </a>
@@ -125,6 +126,7 @@
                             <th>Usia Kehamilan</th>
                             <th>Berat Badan</th>
                             <th>LiLA</th>
+                            <th>Tekanan Darah</th>
                             <th>TTD</th>
                             <th>Status Gizi</th>
                             <th>Catatan</th>
@@ -138,6 +140,7 @@
                                 <td>{{ $record->usia_kehamilan ?: '-' }}</td>
                                 <td>{{ number_format((float) $record->berat_badan, 2, ',', '.') }} kg</td>
                                 <td>{{ number_format((float) $record->lingkar_lengan_atas, 1, ',', '.') }} cm</td>
+                                <td>{{ $record->tekanan_darah ?: 'Data belum tersedia' }}</td>
                                 <td>{{ $record->pemberian_ttd_text }}</td>
                                 <td>
                                     @if ($record->status_gizi === 'Normal')
@@ -154,7 +157,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="8" class="text-center text-secondary py-4">Belum ada catatan pemantauan gizi.</td></tr>
+                            <tr><td colspan="9" class="text-center text-secondary py-4">Belum ada catatan pemantauan gizi.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

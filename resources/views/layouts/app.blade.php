@@ -46,26 +46,11 @@
             </button>
             <div class="collapse navbar-collapse" id="mainNavigation">
                 <div class="navbar-nav ms-auto">
-                    <a class="nav-link" href="{{ route('home') }}">Beranda</a>
-                    <a class="nav-link" href="{{ route('about') }}">Tentang GIZIMOO</a>
-                    <a class="nav-link" href="{{ route('features') }}">Fitur</a>
-                    <a class="nav-link" href="{{ route('services') }}">Layanan</a>
+                    <a class="nav-link" href="{{ route('home') }}">Home</a>
+                    <a class="nav-link" href="{{ route('about') }}">About</a>
+                    <a class="nav-link" href="{{ route('features') }}">Features</a>
+                    <a class="nav-link" href="{{ route('services') }}">Services</a>
                     @auth
-                        @if (auth()->user()->isAdmin())
-                            <a class="nav-link" href="{{ route('monitoring.immunizations') }}">Riwayat Imunisasi</a>
-                            <a class="nav-link" href="{{ route('users.index') }}">Akun Pengguna</a>
-                            <a class="nav-link" href="{{ route('posyandus.index') }}">Data Posyandu</a>
-                            <a class="nav-link" href="{{ route('consultation-categories.index') }}">Kategori Konsultasi</a>
-                        @elseif (auth()->user()->isBidan())
-                            <a class="nav-link" href="{{ route('consultations.index') }}">
-                                Konsultasi Bidan
-                                @if (auth()->user()->unreadNotifications()->count() > 0)
-                                    <span class="badge rounded-pill text-bg-success">{{ auth()->user()->unreadNotifications()->count() }}</span>
-                                @endif
-                            </a>
-                            <a class="nav-link" href="{{ route('consultation-availability.index') }}">Ketersediaan</a>
-                            <a class="nav-link" href="{{ route('bidan-profile.edit') }}">Profil Bidan</a>
-                        @endif
                         <form action="{{ route('logout') }}" method="POST" class="d-flex align-items-center ms-lg-2">
                             @csrf
                             <button type="submit" class="btn btn-outline-success btn-sm">Keluar</button>

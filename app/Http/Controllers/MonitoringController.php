@@ -25,6 +25,20 @@ class MonitoringController extends Controller
 
         $balitas = $this->visibleBalitas($user);
         $ibuHamils = $this->visibleIbuHamils($user);
+        $balitaProfiles = $balitas
+            ->with(['growthRecords' => function ($query): void {
+                $query->latest('tanggal_pemeriksaan')->latest('id');
+            }])
+            ->latest('id')
+            ->limit(15)
+            ->get();
+        $maternalProfiles = $ibuHamils
+            ->with(['ibuGrowthRecords' => function ($query): void {
+                $query->latest('tanggal_pemeriksaan')->latest('id');
+            }])
+            ->latest('id')
+            ->limit(7)
+            ->get();
         $growthRecords = GrowthRecord::query()->whereHas(
             'balita',
             fn (Builder $query) => $this->applyBalitaScope($query, $user),
@@ -88,7 +102,7 @@ class MonitoringController extends Controller
             ],
         ];
 
-        return view('monitoring.index', compact('statistics'));
+        return view('monitoring.index', compact('statistics', 'balitaProfiles', 'maternalProfiles'));
     }
 
     public function immunizations(Request $request): View

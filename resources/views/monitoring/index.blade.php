@@ -52,6 +52,79 @@
         </div>
     </section>
 
+    <section class="mb-5" aria-label="Daftar profil pemantauan">
+        <div class="row g-4">
+            <div class="col-12 col-xl-6">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h4 mb-0">Pemantauan Balita</h2>
+                    <a href="{{ route('balita.index') }}" class="text-decoration-none text-gizimoo fw-semibold">Lihat semua</a>
+                </div>
+                <div class="row g-3">
+                    @forelse ($balitaProfiles as $balita)
+                        @php $latestRecord = $balita->growthRecords->first(); @endphp
+                        <div class="col-12">
+                            <article class="card page-card">
+                                <div class="card-body d-flex flex-column flex-sm-row justify-content-between gap-3">
+                                    <div>
+                                        <h3 class="h6 mb-1">
+                                            @guest
+                                                {{ $balita->posyandu?->code === \App\Models\Posyandu::SIMULATION_CODE ? $balita->nama_anak : 'Profil balita terpublikasi' }}
+                                            @else
+                                                {{ $balita->nama_anak }}
+                                            @endguest
+                                        </h3>
+                                        <div class="small text-secondary">{{ $balita->jenis_kelamin }} &middot; {{ $balita->umur ?: 'Usia belum tersedia' }}</div>
+                                        <div class="small mt-2">
+                                            BB {{ $latestRecord?->berat_badan !== null ? number_format((float) $latestRecord->berat_badan, 2, ',', '.').' kg' : 'belum tersedia' }}
+                                            &middot; TB {{ $latestRecord?->tinggi_badan !== null ? number_format((float) $latestRecord->tinggi_badan, 2, ',', '.').' cm' : 'belum tersedia' }}
+                                        </div>
+                                    </div>
+                                    <a href="{{ route('balita.show', $balita) }}" class="btn btn-sm btn-outline-success align-self-sm-center">Lihat Detail</a>
+                                </div>
+                            </article>
+                        </div>
+                    @empty
+                        <div class="col-12"><div class="alert alert-light border mb-0">Belum ada profil balita.</div></div>
+                    @endforelse
+                </div>
+            </div>
+            <div class="col-12 col-xl-6">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h2 class="h4 mb-0">Pemantauan Ibu Hamil</h2>
+                    <a href="{{ route('ibu-hamils.index') }}" class="text-decoration-none text-gizimoo fw-semibold">Lihat semua</a>
+                </div>
+                <div class="row g-3">
+                    @forelse ($maternalProfiles as $ibuHamil)
+                        @php $latestRecord = $ibuHamil->ibuGrowthRecords->first(); @endphp
+                        <div class="col-12">
+                            <article class="card page-card">
+                                <div class="card-body d-flex flex-column flex-sm-row justify-content-between gap-3">
+                                    <div>
+                                        <h3 class="h6 mb-1">
+                                            @guest
+                                                {{ $ibuHamil->posyandu?->code === \App\Models\Posyandu::SIMULATION_CODE ? $ibuHamil->nama_ibu : 'Profil ibu terpublikasi' }}
+                                            @else
+                                                {{ $ibuHamil->nama_ibu }}
+                                            @endguest
+                                        </h3>
+                                        <div class="small text-secondary">{{ $ibuHamil->usia_kehamilan ?: 'Usia kehamilan belum tersedia' }}</div>
+                                        <div class="small mt-2">
+                                            HPL {{ $ibuHamil->hpl?->format('d-m-Y') ?: 'belum tersedia' }}
+                                            &middot; BB {{ $latestRecord?->berat_badan !== null ? number_format((float) $latestRecord->berat_badan, 2, ',', '.').' kg' : 'belum tersedia' }}
+                                        </div>
+                                    </div>
+                                    <a href="{{ route('ibu-hamils.show', $ibuHamil) }}" class="btn btn-sm btn-outline-success align-self-sm-center">Lihat Detail</a>
+                                </div>
+                            </article>
+                        </div>
+                    @empty
+                        <div class="col-12"><div class="alert alert-light border mb-0">Belum ada profil ibu hamil.</div></div>
+                    @endforelse
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section aria-label="Ringkasan pemantauan">
         <div class="row g-3">
             @foreach ($statistics as $statistic)
