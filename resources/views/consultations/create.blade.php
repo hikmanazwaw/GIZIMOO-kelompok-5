@@ -20,6 +20,18 @@
             <form action="{{ route('consultations.store') }}" method="POST">
                 @csrf
                 <div class="row g-3">
+                    @guest
+                        <div class="col-12 col-md-6">
+                            <label for="family_name" class="form-label">Nama pemesan</label>
+                            <input id="family_name" name="family_name" value="{{ old('family_name') }}" class="form-control @error('family_name') is-invalid @enderror" maxlength="100" required>
+                            @error('family_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                        <div class="col-12 col-md-6">
+                            <label for="family_contact" class="form-label">Nomor telepon / WhatsApp</label>
+                            <input id="family_contact" name="family_contact" type="tel" value="{{ old('family_contact') }}" class="form-control @error('family_contact') is-invalid @enderror" maxlength="30" autocomplete="tel" required>
+                            @error('family_contact') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+                    @endguest
                     <div class="col-12 col-md-6">
                         <label for="consultation_category_id" class="form-label">Kategori konsultasi</label>
                         <select id="consultation_category_id" name="consultation_category_id" class="form-select @error('consultation_category_id') is-invalid @enderror" required>
@@ -36,12 +48,12 @@
                             <option value="">Konsultasi umum</option>
                             @foreach ($balitas as $balita)
                                 <option value="balita:{{ $balita->id }}" @selected(old('balita_id') == $balita->id)>
-                                    Balita — {{ $balita->nama_anak }}
+                                    Balita — @guest Balita terpublikasi @else {{ $balita->nama_anak }} @endguest
                                 </option>
                             @endforeach
                             @foreach ($ibuHamils as $ibuHamil)
                                 <option value="ibu:{{ $ibuHamil->id }}" @selected(old('ibu_hamil_id') == $ibuHamil->id)>
-                                    Ibu — {{ $ibuHamil->nama_ibu }}
+                                    Ibu — @guest Ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} @endguest
                                 </option>
                             @endforeach
                         </select>
@@ -49,7 +61,9 @@
                         <input type="hidden" name="ibu_hamil_id" id="ibu_hamil_id" value="{{ old('ibu_hamil_id') }}">
                         @error('balita_id') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         @error('ibu_hamil_id') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
-                        <div class="form-text">Pilihan dibatasi pada profil keluarga yang tertaut ke akun Anda.</div>
+                        <div class="form-text">
+                            @guest Profil yang ditampilkan sudah disetujui untuk akses publik. @else Pilihan dibatasi pada profil keluarga yang tertaut ke akun Anda. @endguest
+                        </div>
                     </div>
                     <div class="col-12 col-md-6">
                         <label for="bidan_id" class="form-label">Bidan tujuan</label>

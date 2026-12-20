@@ -11,6 +11,7 @@ use App\Models\IbuImmunization;
 use App\Models\Immunization;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class MonitoringControllerTest extends TestCase
@@ -102,6 +103,138 @@ class MonitoringControllerTest extends TestCase
             ->assertOk()
             ->assertSeeText('Nara Balita')
             ->assertDontSeeText('Sari Ibu');
+    }
+
+    public function test_guest_sees_only_published_immunization_history_without_personal_identifiers(): void
+    {
+        Auth::logout();
+        $publishedBalita = Balita::factory()->create([
+            'is_public' => true,
+            'nik_anak' => '3506014101240001',
+            'nama_anak' => 'Nama Rahasia Anak',
+        ]);
+        $privateBalita = Balita::factory()->create([
+            'nik_anak' => '3506014101240002',
+            'nama_anak' => 'Anak Privat',
+        ]);
+        Immunization::factory()->for($publishedBalita)->create(['nama_imunisasi' => 'BCG']);
+        Immunization::factory()->for($privateBalita)->create(['nama_imunisasi' => 'MMR Privat']);
+
+        $this->get(route('monitoring.immunizations'))
+            ->assertOk()
+            ->assertSeeText('BCG')
+            ->assertSeeText('Profil balita terpublikasi')
+            ->assertDontSeeText('Nama Rahasia Anak')
+            ->assertDontSeeText('3506014101240001')
+            ->assertDontSeeText('Anak Privat')
+            ->assertDontSeeText('MMR Privat');
+    }
+
+    public function test_guest_can_view_published_child_measurements_and_immunization_without_identifiers(): void
+    {
+        Auth::logout();
+        $balita = Balita::factory()->create([
+            'is_public' => true,
+            'nama_anak' => 'Nama Anak Privat',
+            'nik_anak' => '3506014101240001',
+        ]);
+        $growthRecord = GrowthRecord::factory()->for($balita)->create([
+            'catatan' => 'Catatan pemeriksaan privat.',
+        ]);
+        $immunization = Immunization::factory()->for($balita)->create([
+            'lokasi_pemberian' => 'Lokasi rahasia',
+        ]);
+        $privateBalita = Balita::factory()->create();
+
+        $this->get(route('balita.show', $balita))
+            ->assertOk()
+            ->assertSeeText('Grafik Perkembangan')
+            ->assertDontSee('Nama Anak Privat', false)
+            ->assertDontSeeText('3506014101240001');
+        $this->get(route('balita.index'))
+            ->assertOk()
+            ->assertSeeText('Profil balita terpublikasi')
+            ->assertDontSee('Nama Anak Privat', false);
+        $this->get(route('growth-records.show', $growthRecord))
+            ->assertOk()
+            ->assertSeeText('Berat Badan')
+            ->assertDontSeeText('Catatan pemeriksaan privat.')
+            ->assertDontSee('Nama Anak Privat', false)
+            ->assertDontSeeText('3506014101240001');
+        $this->get(route('growth-records.index'))
+            ->assertOk()
+            ->assertDontSee('Nama Anak Privat', false);
+        $this->get(route('immunizations.show', $immunization))
+            ->assertOk()
+            ->assertDontSee('Nama Anak Privat', false)
+            ->assertDontSeeText('Lokasi rahasia')
+            ->assertDontSeeText('3506014101240001');
+        $this->get(route('immunization-timelines.child', $balita))
+            ->assertOk()
+            ->assertSeeText('Riwayat Imunisasi')
+            ->assertDontSee('Nama Anak Privat', false)
+            ->assertDontSeeText('Lokasi rahasia');
+        $this->get(route('balita.show', $privateBalita))->assertNotFound();
+    }
+
+    public function test_guest_can_view_published_maternal_health_records_without_identifiers(): void
+    {
+        Auth::logout();
+        $ibuHamil = IbuHamil::factory()->create([
+            'is_public' => true,
+            'nama_ibu' => 'Nama Ibu Privat',
+            'nik_ibu' => '3506014101990001',
+            'hpht' => '2025-01-01',
+            'hpl' => '2025-10-08',
+        ]);
+        $growthRecord = IbuGrowthRecord::factory()->for($ibuHamil)->create([
+            'catatan' => 'Catatan pemeriksaan privat.',
+        ]);
+        $immunization = IbuImmunization::factory()->for($ibuHamil)->create([
+            'lokasi_pemberian' => 'Lokasi rahasia',
+        ]);
+
+        $this->get(route('ibu-hamils.show', $ibuHamil))
+            ->assertOk()
+            ->assertDontSee('Nama Ibu Privat', false)
+            ->assertDontSeeText('3506014101990001');
+        $this->get(route('ibu-hamils.index'))
+            ->assertOk()
+            ->assertDontSee('Nama Ibu Privat', false);
+        $this->get(route('ibu-growth-records.show', $growthRecord))
+            ->assertOk()
+            ->assertSeeText('Hasil Pemeriksaan')
+            ->assertDontSeeText('Catatan pemeriksaan privat.')
+            ->assertDontSee('Nama Ibu Privat', false)
+            ->assertDontSeeText('3506014101990001');
+        $this->get(route('ibu-growth-records.index'))
+            ->assertOk()
+            ->assertDontSee('Nama Ibu Privat', false);
+        $this->get(route('ibu-immunizations.show', $immunization))
+            ->assertOk()
+            ->assertDontSee('Nama Ibu Privat', false)
+            ->assertDontSeeText('3506014101990001')
+            ->assertDontSeeText('Lokasi rahasia');
+        $this->get(route('immunization-timelines.mother', $ibuHamil))
+            ->assertOk()
+            ->assertSeeText('Riwayat Imunisasi')
+            ->assertDontSee('Nama Ibu Privat', false)
+            ->assertDontSeeText('3506014101990001')
+            ->assertDontSeeText('2025-01-01');
+    }
+
+    public function test_guest_cannot_see_mutation_actions_on_public_reminders(): void
+    {
+        Auth::logout();
+        $balita = Balita::factory()->create(['is_public' => true]);
+        $immunization = Immunization::factory()->for($balita)->create([
+            'nama_imunisasi' => 'BCG',
+        ]);
+
+        $this->get(route('reminders.index'))
+            ->assertOk()
+            ->assertSeeText('BCG')
+            ->assertDontSee(route('immunizations.destroy', $immunization), false);
     }
 
     public function test_homepage_monitoring_service_links_to_the_dashboard(): void

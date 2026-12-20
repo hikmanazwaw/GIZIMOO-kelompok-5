@@ -16,7 +16,7 @@ class BalitaController extends Controller
 {
     public function __construct(private readonly GrowthChartPresenter $chartPresenter)
     {
-        $this->authorizeResource(Balita::class, 'balita');
+        $this->authorizeResource(Balita::class, 'balita', ['except' => ['index', 'show']]);
     }
 
     public function index(Request $request): View
@@ -24,15 +24,20 @@ class BalitaController extends Controller
         $search = $request->string('search')->trim()->toString();
         $user = $request->user();
 
+        if ($user !== null) {
+            $this->authorize('viewAny', Balita::class);
+        }
+
         $balitas = Balita::query()
             ->with('posyandu')
-            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
-            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+            ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
+            ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user?->isKeluarga(), fn (Builder $query) => $query->whereHas(
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ))
-            ->when($search !== '', function (Builder $query) use ($search): void {
+            ->when($search !== '' && $user !== null, function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('nama_anak', 'like', '%'.$search.'%')
                         ->orWhere('nik_anak', 'like', '%'.$search.'%');
@@ -58,6 +63,8 @@ class BalitaController extends Controller
 
         if (! $request->user()->isAdmin()) {
             $data['posyandu_id'] = $request->user()->posyandu_id;
+        } else {
+            $data['is_public'] = $request->boolean('is_public');
         }
 
         $balita = Balita::create($data);
@@ -67,8 +74,14 @@ class BalitaController extends Controller
             ->with('success', 'Profil balita berhasil ditambahkan.');
     }
 
-    public function show(Balita $balita): View
+    public function show(Request $request, Balita $balita): View
     {
+        if ($request->user() === null) {
+            abort_unless($balita->is_public, 404);
+        } else {
+            $this->authorize('view', $balita);
+        }
+
         $balita->load(['growthRecords' => function ($query): void {
             $query->with('balita')->latest('tanggal_pemeriksaan')->latest('id');
         }, 'immunizations']);
@@ -107,6 +120,9 @@ class BalitaController extends Controller
 
         if (! $request->user()->isAdmin()) {
             $data['posyandu_id'] = $request->user()->posyandu_id;
+            unset($data['is_public']);
+        } else {
+            $data['is_public'] = $request->boolean('is_public', $balita->is_public);
         }
 
         $balita->update($data);

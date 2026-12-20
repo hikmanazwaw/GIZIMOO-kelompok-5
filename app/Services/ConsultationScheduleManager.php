@@ -14,7 +14,7 @@ class ConsultationScheduleManager
     public function request(
         Consultation $consultation,
         ConsultationAvailabilitySlot $slot,
-        User $requester,
+        ?User $requester,
         string $method,
     ): ConsultationSchedule {
         return DB::transaction(function () use ($consultation, $slot, $requester, $method): ConsultationSchedule {
@@ -37,7 +37,7 @@ class ConsultationScheduleManager
 
             return $consultation->schedules()->create([
                 'availability_slot_id' => $slot->getKey(),
-                'requested_by_user_id' => $requester->getKey(),
+                'requested_by_user_id' => $requester?->getKey(),
                 'starts_at' => $slot->starts_at,
                 'ends_at' => $slot->ends_at,
                 'method' => $method,

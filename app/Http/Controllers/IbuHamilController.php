@@ -17,7 +17,7 @@ class IbuHamilController extends Controller
 {
     public function __construct(private readonly GrowthChartPresenter $chartPresenter)
     {
-        $this->authorizeResource(IbuHamil::class, 'ibu_hamil');
+        $this->authorizeResource(IbuHamil::class, 'ibu_hamil', ['except' => ['index', 'show']]);
     }
 
     /**
@@ -31,15 +31,20 @@ class IbuHamilController extends Controller
         $sort = $request->string('sort')->toString();
         $user = $request->user();
 
+        if ($user !== null) {
+            $this->authorize('viewAny', IbuHamil::class);
+        }
+
         $ibuHamils = IbuHamil::query()
             ->with('posyandu')
-            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
-            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+            ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
+            ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user?->isKeluarga(), fn (Builder $query) => $query->whereHas(
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ))
-            ->when($search !== '', function (Builder $query) use ($search): void {
+            ->when($search !== '' && $user !== null, function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('nama_ibu', 'like', '%'.$search.'%')
                         ->orWhere('nik_ibu', 'like', '%'.$search.'%');
@@ -79,6 +84,8 @@ class IbuHamilController extends Controller
 
         if (! $request->user()->isAdmin()) {
             $data['posyandu_id'] = $request->user()->posyandu_id;
+        } else {
+            $data['is_public'] = $request->boolean('is_public');
         }
 
         $ibuHamil = IbuHamil::create($data);
@@ -91,8 +98,14 @@ class IbuHamilController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(IbuHamil $ibuHamil): View
+    public function show(Request $request, IbuHamil $ibuHamil): View
     {
+        if ($request->user() === null) {
+            abort_unless($ibuHamil->is_public, 404);
+        } else {
+            $this->authorize('view', $ibuHamil);
+        }
+
         $ibuHamil->load([
             'ibuGrowthRecords' => function (HasMany $query): void {
                 $query->latest('tanggal_pemeriksaan')->latest('id');
@@ -133,6 +146,9 @@ class IbuHamilController extends Controller
 
         if (! $request->user()->isAdmin()) {
             $data['posyandu_id'] = $request->user()->posyandu_id;
+            unset($data['is_public']);
+        } else {
+            $data['is_public'] = $request->boolean('is_public', $ibuHamil->is_public);
         }
 
         $ibuHamil->update($data);

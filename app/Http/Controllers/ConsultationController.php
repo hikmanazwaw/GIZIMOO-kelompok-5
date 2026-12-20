@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreConsultationRequest;
+use App\Models\Balita;
 use App\Models\Bidan;
 use App\Models\Consultation;
 use App\Models\ConsultationAvailabilitySlot;
 use App\Models\ConsultationCategory;
 use App\Models\ConsultationSchedule;
+use App\Models\IbuHamil;
 use App\Notifications\ConsultationActivityNotification;
 use App\Services\ConsultationScheduleManager;
 use Illuminate\Contracts\View\View;
@@ -23,14 +25,23 @@ class ConsultationController extends Controller
 {
     public function index(Request $request): View
     {
-        $this->authorize('viewAny', Consultation::class);
         $user = $request->user();
+        if ($user !== null) {
+            $this->authorize('viewAny', Consultation::class);
+        }
+
         $consultationsQuery = Consultation::query()->with(['category', 'bidan']);
 
-        if ($user->isBidan()) {
+        if ($user?->isBidan()) {
             $consultationsQuery->where('bidan_id', $user->bidan?->getKey() ?? 0);
-        } elseif ($user->isKeluarga()) {
+        } elseif ($user?->isKeluarga()) {
             $consultationsQuery->where('family_user_id', $user->getKey());
+        } elseif ($user === null) {
+            $visitorConsultationIds = array_map(
+                'intval',
+                $request->session()->get(Consultation::VISITOR_SESSION_KEY, []),
+            );
+            $consultationsQuery->whereIn('id', $visitorConsultationIds);
         }
 
         $statistics = [
@@ -44,22 +55,29 @@ class ConsultationController extends Controller
             ->latest('id')
             ->paginate(10)
             ->withQueryString();
-        $bidans = $user->isKeluarga()
+        $bidans = $user === null || $user->isKeluarga()
             ? Bidan::query()->aktif()->whereNotNull('user_id')->with('user')->orderBy('nama_bidan')->get()
             : collect();
-        $notifications = $user->unreadNotifications()->latest()->limit(5)->get();
+        $notifications = $user?->unreadNotifications()->latest()->limit(5)->get() ?? collect();
 
         return view('consultations.index', compact('consultations', 'statistics', 'bidans', 'notifications'));
     }
 
     public function create(Request $request): View
     {
-        $this->authorize('create', Consultation::class);
         $user = $request->user();
+        if ($user !== null) {
+            $this->authorize('create', Consultation::class);
+        }
+
         $categories = ConsultationCategory::query()->active()->orderBy('sort_order')->orderBy('name')->get();
         $bidans = Bidan::query()->aktif()->whereNotNull('user_id')->orderBy('nama_bidan')->get();
-        $balitas = $user->balitas()->orderBy('nama_anak')->get();
-        $ibuHamils = $user->ibuHamils()->orderBy('nama_ibu')->get();
+        $balitas = $user === null
+            ? Balita::query()->where('is_public', true)->orderBy('id')->get()
+            : $user->balitas()->orderBy('nama_anak')->get();
+        $ibuHamils = $user === null
+            ? IbuHamil::query()->where('is_public', true)->orderBy('id')->get()
+            : $user->ibuHamils()->orderBy('nama_ibu')->get();
         $availabilitySlots = ConsultationAvailabilitySlot::query()
             ->with('bidan')
             ->where('status', ConsultationAvailabilitySlot::STATUS_AVAILABLE)
@@ -86,15 +104,23 @@ class ConsultationController extends Controller
         $family = $request->user();
         $consultation = DB::transaction(function () use ($data, $family, $scheduleManager): Consultation {
             $bidan = Bidan::query()->with('user')->findOrFail($data['bidan_id']);
-            $balita = isset($data['balita_id'])
-                ? $family->balitas()->whereKey($data['balita_id'])->firstOrFail()
-                : null;
-            $ibuHamil = isset($data['ibu_hamil_id'])
-                ? $family->ibuHamils()->whereKey($data['ibu_hamil_id'])->firstOrFail()
-                : null;
+            $balita = null;
+            if (isset($data['balita_id'])) {
+                $balita = $family === null
+                    ? Balita::query()->where('is_public', true)->findOrFail($data['balita_id'])
+                    : $family->balitas()->whereKey($data['balita_id'])->firstOrFail();
+            }
+            $ibuHamil = null;
+            if (isset($data['ibu_hamil_id'])) {
+                $ibuHamil = $family === null
+                    ? IbuHamil::query()->where('is_public', true)->findOrFail($data['ibu_hamil_id'])
+                    : $family->ibuHamils()->whereKey($data['ibu_hamil_id'])->firstOrFail();
+            }
+
             $consultation = Consultation::query()->create([
-                'family_user_id' => $family->getKey(),
-                'family_name' => $family->name,
+                'family_user_id' => $family?->getKey(),
+                'family_name' => $family?->name ?? $data['family_name'],
+                'family_contact' => $data['family_contact'] ?? null,
                 'bidan_id' => $bidan->getKey(),
                 'consultation_category_id' => $data['consultation_category_id'],
                 'balita_id' => $balita?->getKey(),
@@ -115,6 +141,18 @@ class ConsultationController extends Controller
             return $consultation;
         });
 
+        if ($family === null) {
+            $visitorConsultationIds = array_map(
+                'intval',
+                $request->session()->get(Consultation::VISITOR_SESSION_KEY, []),
+            );
+            $visitorConsultationIds[] = (int) $consultation->getKey();
+            $request->session()->put(
+                Consultation::VISITOR_SESSION_KEY,
+                array_values(array_unique($visitorConsultationIds)),
+            );
+        }
+
         $consultation->load('bidan.user');
         $consultation->bidan->user?->notify(new ConsultationActivityNotification(
             'Permintaan konsultasi baru',
@@ -128,17 +166,28 @@ class ConsultationController extends Controller
 
     public function show(Request $request, Consultation $consultation): View
     {
-        $this->authorize('view', $consultation);
         $user = $request->user();
 
-        $consultation->messages()
-            ->where('recipient_user_id', $user->getKey())
-            ->whereNull('read_at')
-            ->update(['read_at' => now()]);
+        if ($user === null) {
+            abort_unless(
+                in_array(
+                    (int) $consultation->getKey(),
+                    array_map('intval', $request->session()->get(Consultation::VISITOR_SESSION_KEY, [])),
+                    true,
+                ),
+                404,
+            );
+        } else {
+            $this->authorize('view', $consultation);
+            $consultation->messages()
+                ->where('recipient_user_id', $user->getKey())
+                ->whereNull('read_at')
+                ->update(['read_at' => now()]);
 
-        $user->unreadNotifications
-            ->filter(fn ($notification): bool => (int) ($notification->data['consultation_id'] ?? 0) === $consultation->getKey())
-            ->each(fn ($notification) => $notification->markAsRead());
+            $user->unreadNotifications
+                ->filter(fn ($notification): bool => (int) ($notification->data['consultation_id'] ?? 0) === $consultation->getKey())
+                ->each(fn ($notification) => $notification->markAsRead());
+        }
 
         $consultation->load([
             'category',
@@ -150,7 +199,17 @@ class ConsultationController extends Controller
                 ->latest('id'),
         ]);
         $currentSchedule = $consultation->schedules->first();
-        $availableSlots = $user->can('respond', $consultation) || $user->can('requestSchedule', $consultation)
+        $canRespond = $user?->can('respond', $consultation) ?? false;
+        $canRequestSchedule = $user?->can('requestSchedule', $consultation) ?? (
+            $user === null
+            && in_array($consultation->status, [Consultation::STATUS_PENDING, Consultation::STATUS_ACCEPTED], true)
+            && ! $consultation->schedules()->whereIn('status', ['pending', 'confirmed'])->exists()
+        );
+        $canMessage = $user?->can('sendMessage', $consultation) ?? (
+            $user === null
+            && ! in_array($consultation->status, [Consultation::STATUS_COMPLETED, Consultation::STATUS_DECLINED], true)
+        );
+        $availableSlots = $canRespond || $canRequestSchedule
             ? ConsultationAvailabilitySlot::query()
                 ->where('bidan_id', $consultation->bidan_id)
                 ->where('status', ConsultationAvailabilitySlot::STATUS_AVAILABLE)
@@ -158,9 +217,6 @@ class ConsultationController extends Controller
                 ->orderBy('starts_at')
                 ->get()
             : collect();
-        $canMessage = $user->can('sendMessage', $consultation);
-        $canRespond = $user->can('respond', $consultation);
-        $canRequestSchedule = $user->can('requestSchedule', $consultation);
 
         return view('consultations.show', compact(
             'consultation',

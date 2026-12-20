@@ -17,7 +17,7 @@ class ImmunizationController extends Controller
 {
     public function __construct()
     {
-        $this->authorizeResource(Immunization::class, 'immunization');
+        $this->authorizeResource(Immunization::class, 'immunization', ['except' => ['index', 'show']]);
     }
 
     /**
@@ -31,10 +31,16 @@ class ImmunizationController extends Controller
         $sort = $request->string('sort')->toString();
         $user = $request->user();
 
+        if ($user !== null) {
+            $this->authorize('viewAny', Immunization::class);
+        }
+
         $immunizations = Immunization::query()
             ->with('balita')
             ->whereHas('balita', function (Builder $query) use ($user): void {
-                if ($user->isKader()) {
+                if ($user === null) {
+                    $query->where('is_public', true);
+                } elseif ($user->isKader()) {
                     $query->where('posyandu_id', $user->posyandu_id);
 
                     if ($user->posyandu_id === null) {
@@ -47,13 +53,16 @@ class ImmunizationController extends Controller
                     );
                 }
             })
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
-                        $balitaQuery->where('nama_anak', 'like', '%'.$search.'%')
-                            ->orWhere('nik_anak', 'like', '%'.$search.'%');
-                    })
-                        ->orWhere('nama_imunisasi', 'like', '%'.$search.'%')
+            ->when($search !== '', function (Builder $query) use ($search, $user): void {
+                $query->where(function (Builder $query) use ($search, $user): void {
+                    if ($user !== null) {
+                        $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
+                            $balitaQuery->where('nama_anak', 'like', '%'.$search.'%')
+                                ->orWhere('nik_anak', 'like', '%'.$search.'%');
+                        });
+                    }
+
+                    $query->orWhere('nama_imunisasi', 'like', '%'.$search.'%')
                         ->orWhereDate('tanggal_pemberian', $search);
                 });
             })
@@ -73,7 +82,9 @@ class ImmunizationController extends Controller
 
         $jenisOptions = Immunization::query()
             ->whereHas('balita', function (Builder $query) use ($user): void {
-                if ($user->isKader()) {
+                if ($user === null) {
+                    $query->where('is_public', true);
+                } elseif ($user->isKader()) {
                     $query->where('posyandu_id', $user->posyandu_id);
 
                     if ($user->posyandu_id === null) {
@@ -149,9 +160,15 @@ class ImmunizationController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Immunization $immunization): View
+    public function show(Request $request, Immunization $immunization): View
     {
         $immunization->load('balita');
+
+        if ($request->user() === null) {
+            abort_unless($immunization->balita?->is_public, 404);
+        } else {
+            $this->authorize('view', $immunization);
+        }
 
         return view('immunizations.show', compact('immunization'));
     }
@@ -262,9 +279,10 @@ class ImmunizationController extends Controller
         $user = $request->user();
 
         return Balita::query()
-            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
-            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+            ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
+            ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user?->isKeluarga(), fn (Builder $query) => $query->whereHas(
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ));

@@ -43,6 +43,7 @@ class UpdateIbuHamilRequest extends FormRequest
             'status_kehamilan' => ['required', 'in:Hamil,Melahirkan,Selesai'],
             'catatan' => ['nullable', 'string'],
             'posyandu_id' => ['nullable', 'exists:posyandus,id'],
+            'is_public' => $this->user()?->isAdmin() ? ['sometimes', 'boolean'] : ['prohibited'],
         ];
     }
 

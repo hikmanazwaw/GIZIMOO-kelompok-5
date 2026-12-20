@@ -17,8 +17,8 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('monitoring.immunizations') }}" method="GET" class="row g-2 align-items-end">
                 <div class="col-12 col-md">
-                    <label for="search" class="form-label">Cari nama, NIK, atau imunisasi</label>
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Contoh: BCG atau nama peserta">
+                    <label for="search" class="form-label">@guest Cari imunisasi @else Cari nama, NIK, atau imunisasi @endguest</label>
+                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="@guest Contoh: BCG @else Contoh: BCG atau nama peserta @endguest">
                 </div>
                 <div class="col-8 col-md-3">
                     <label for="status" class="form-label">Status</label>
@@ -64,7 +64,9 @@
                 <h2 class="h4 mb-1" id="child-immunizations-title">Riwayat Imunisasi Balita</h2>
                 <p class="text-secondary mb-0">Identitas peserta berasal dari profil balita.</p>
             </div>
+            @auth
             <a href="{{ route('immunizations.index') }}" class="btn btn-outline-success">Kelola data balita</a>
+            @endauth
         </div>
 
         <div class="card page-card">
@@ -73,8 +75,8 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Nama Anak</th>
-                                <th>NIK</th>
+                                <th>@guest Profil @else Nama Anak @endguest</th>
+                                @auth <th>NIK</th> @endauth
                                 <th>Imunisasi</th>
                                 <th>Tanggal Pemberian</th>
                                 <th>Jadwal Berikutnya</th>
@@ -85,8 +87,8 @@
                         <tbody>
                             @forelse ($immunizations as $immunization)
                                 <tr>
-                                    <td>{{ $immunization->balita->nama_anak }}</td>
-                                    <td class="text-nowrap">{{ $immunization->balita->nik_anak }}</td>
+                                    <td>@guest Profil balita terpublikasi @else {{ $immunization->balita->nama_anak }} @endguest</td>
+                                    @auth <td class="text-nowrap">{{ $immunization->balita->nik_anak }}</td> @endauth
                                     <td>{{ $immunization->nama_imunisasi }}</td>
                                     <td class="text-nowrap">{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
                                     <td class="text-nowrap">{{ $immunization->tanggal_imunisasi_berikutnya?->format('d-m-Y') ?? '-' }}</td>
@@ -104,7 +106,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="7" class="text-center text-secondary py-4">Tidak ada riwayat imunisasi balita yang cocok.</td></tr>
+                                <tr><td colspan="@auth 7 @else 6 @endauth" class="text-center text-secondary py-4">Tidak ada riwayat imunisasi balita yang cocok.</td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -122,7 +124,9 @@
                 <h2 class="h4 mb-1" id="mother-immunizations-title">Riwayat Imunisasi Ibu Hamil</h2>
                 <p class="text-secondary mb-0">Identitas peserta berasal dari profil ibu hamil.</p>
             </div>
+            @auth
             <a href="{{ route('ibu-immunizations.index') }}" class="btn btn-outline-success">Kelola data ibu</a>
+            @endauth
         </div>
 
         <div class="card page-card">
@@ -131,8 +135,8 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead>
                             <tr>
-                                <th>Nama Ibu</th>
-                                <th>NIK</th>
+                                <th>@guest Profil @else Nama Ibu @endguest</th>
+                                @auth <th>NIK</th> @endauth
                                 <th>Imunisasi</th>
                                 <th>Jenis</th>
                                 <th>Tanggal Pemberian</th>
@@ -144,8 +148,8 @@
                         <tbody>
                             @forelse ($ibuImmunizations as $immunization)
                                 <tr>
-                                    <td>{{ $immunization->ibuHamil->nama_ibu }}</td>
-                                    <td class="text-nowrap">{{ $immunization->ibuHamil->nik_ibu }}</td>
+                                    <td>@guest Profil ibu terpublikasi @else {{ $immunization->ibuHamil->nama_ibu }} @endguest</td>
+                                    @auth <td class="text-nowrap">{{ $immunization->ibuHamil->nik_ibu }}</td> @endauth
                                     <td>{{ $immunization->nama_imunisasi }}</td>
                                     <td>{{ $immunization->jenis_imunisasi }}</td>
                                     <td class="text-nowrap">{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
@@ -164,7 +168,7 @@
                                     </td>
                                 </tr>
                             @empty
-                                <tr><td colspan="8" class="text-center text-secondary py-4">Tidak ada riwayat imunisasi ibu yang cocok.</td></tr>
+                                <tr><td colspan="@auth 8 @else 7 @endauth" class="text-center text-secondary py-4">Tidak ada riwayat imunisasi ibu yang cocok.</td></tr>
                             @endforelse
                         </tbody>
                     </table>

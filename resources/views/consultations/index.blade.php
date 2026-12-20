@@ -10,6 +10,11 @@
             <p class="text-secondary mb-0">Dapatkan informasi dan konsultasikan kondisi kesehatan ibu dan anak bersama bidan melalui layanan GIZIMOO.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            @guest
+                <a href="{{ route('consultations.create') }}" class="btn btn-gizimoo">
+                    <i class="bi bi-chat-dots me-1" aria-hidden="true"></i> Ajukan Konsultasi
+                </a>
+            @else
             @if (auth()->user()->isKeluarga())
                 <a href="{{ route('consultations.create') }}" class="btn btn-gizimoo">
                     <i class="bi bi-chat-dots me-1" aria-hidden="true"></i> Ajukan Konsultasi
@@ -25,6 +30,7 @@
                     <i class="bi bi-sliders me-1" aria-hidden="true"></i> Kelola Kategori
                 </a>
             @endif
+            @endguest
         </div>
     </div>
 
@@ -74,7 +80,7 @@
         </div>
     </section>
 
-    @if (auth()->user()->isKeluarga())
+    @if (auth()->guest() || auth()->user()->isKeluarga())
         <section class="mb-5" aria-labelledby="midwives-heading">
             <div class="mb-3">
                 <h2 class="h4 mb-1" id="midwives-heading">Bidan yang dapat dihubungi</h2>
@@ -105,12 +111,15 @@
     @endif
 
     <section aria-labelledby="consultation-history-heading">
+        @php
+            $isStaff = auth()->check() && (auth()->user()->isAdmin() || auth()->user()->isBidan());
+        @endphp
         <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-end gap-2 mb-3">
             <div>
                 <h2 class="h4 mb-1" id="consultation-history-heading">
-                    {{ auth()->user()->isBidan() ? 'Permintaan dan riwayat konsultasi' : 'Riwayat konsultasi' }}
+                    {{ auth()->check() && auth()->user()->isBidan() ? 'Permintaan dan riwayat konsultasi' : (auth()->guest() ? 'Percakapan Anda' : 'Riwayat konsultasi') }}
                 </h2>
-                <p class="text-secondary mb-0">Pesan tersimpan di GIZIMOO dan dapat dibuka kembali.</p>
+                <p class="text-secondary mb-0">Pesan tersimpan di GIZIMOO dan hanya dapat dibuka oleh pemilik sesi atau bidan terkait.</p>
             </div>
         </div>
 
@@ -120,7 +129,7 @@
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
                             <tr>
-                                @if (auth()->user()->isAdmin() || auth()->user()->isBidan())
+                                @if ($isStaff)
                                     <th scope="col">Keluarga</th>
                                 @endif
                                 <th scope="col">Topik</th>
@@ -134,7 +143,7 @@
                         <tbody>
                             @forelse ($consultations as $consultation)
                                 <tr>
-                                    @if (auth()->user()->isAdmin() || auth()->user()->isBidan())
+                                    @if ($isStaff)
                                         <td>{{ $consultation->family_name }}</td>
                                     @endif
                                     <td>
@@ -153,7 +162,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="{{ auth()->user()->isAdmin() || auth()->user()->isBidan() ? 7 : 6 }}" class="text-center text-secondary py-5">
+                                    <td colspan="{{ $isStaff ? 7 : 6 }}" class="text-center text-secondary py-5">
                                         Belum ada konsultasi.
                                     </td>
                                 </tr>

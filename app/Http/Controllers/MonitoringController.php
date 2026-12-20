@@ -18,9 +18,11 @@ class MonitoringController extends Controller
 {
     public function index(Request $request): View
     {
-        $this->authorize('viewAny', Balita::class);
-
         $user = $request->user();
+        if ($user !== null) {
+            $this->authorize('viewAny', Balita::class);
+        }
+
         $balitas = $this->visibleBalitas($user);
         $ibuHamils = $this->visibleIbuHamils($user);
         $growthRecords = GrowthRecord::query()->whereHas(
@@ -91,7 +93,11 @@ class MonitoringController extends Controller
 
     public function immunizations(Request $request): View
     {
-        $this->authorize('viewAny', Immunization::class);
+        $user = $request->user();
+
+        if ($user !== null) {
+            $this->authorize('viewAny', Immunization::class);
+        }
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -105,20 +111,22 @@ class MonitoringController extends Controller
         $category = $filters['category'] ?? '';
         $from = $filters['from'] ?? null;
         $to = $filters['to'] ?? null;
-        $user = $request->user();
         $statuses = ['Sudah Diberikan', 'Terjadwal', 'Terlambat'];
 
         $immunizations = Immunization::query()
             ->with('balita')
             ->when($category === 'ibu', fn (Builder $query) => $query->whereRaw('1 = 0'))
             ->whereHas('balita', fn (Builder $query) => $this->applyBalitaScope($query, $user))
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
-                        $balitaQuery->where('nama_anak', 'like', '%'.$search.'%')
-                            ->orWhere('nik_anak', 'like', '%'.$search.'%');
-                    })
-                        ->orWhere('nama_imunisasi', 'like', '%'.$search.'%');
+            ->when($search !== '', function (Builder $query) use ($search, $user): void {
+                $query->where(function (Builder $query) use ($search, $user): void {
+                    if ($user !== null) {
+                        $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
+                            $balitaQuery->where('nama_anak', 'like', '%'.$search.'%')
+                                ->orWhere('nik_anak', 'like', '%'.$search.'%');
+                        });
+                    }
+
+                    $query->orWhere('nama_imunisasi', 'like', '%'.$search.'%');
                 });
             })
             ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
@@ -135,13 +143,16 @@ class MonitoringController extends Controller
             ->with('ibuHamil')
             ->when($category === 'balita', fn (Builder $query) => $query->whereRaw('1 = 0'))
             ->whereHas('ibuHamil', fn (Builder $query) => $this->applyIbuHamilScope($query, $user))
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->whereHas('ibuHamil', function (Builder $ibuHamilQuery) use ($search): void {
-                        $ibuHamilQuery->where('nama_ibu', 'like', '%'.$search.'%')
-                            ->orWhere('nik_ibu', 'like', '%'.$search.'%');
-                    })
-                        ->orWhere('nama_imunisasi', 'like', '%'.$search.'%');
+            ->when($search !== '', function (Builder $query) use ($search, $user): void {
+                $query->where(function (Builder $query) use ($search, $user): void {
+                    if ($user !== null) {
+                        $query->whereHas('ibuHamil', function (Builder $ibuHamilQuery) use ($search): void {
+                            $ibuHamilQuery->where('nama_ibu', 'like', '%'.$search.'%')
+                                ->orWhere('nik_ibu', 'like', '%'.$search.'%');
+                        });
+                    }
+
+                    $query->orWhere('nama_imunisasi', 'like', '%'.$search.'%');
                 });
             })
             ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
@@ -166,18 +177,22 @@ class MonitoringController extends Controller
         ));
     }
 
-    private function visibleBalitas(User $user): Builder
+    private function visibleBalitas(?User $user): Builder
     {
         return $this->applyBalitaScope(Balita::query(), $user);
     }
 
-    private function visibleIbuHamils(User $user): Builder
+    private function visibleIbuHamils(?User $user): Builder
     {
         return $this->applyIbuHamilScope(IbuHamil::query(), $user);
     }
 
-    private function applyBalitaScope(Builder $query, User $user): Builder
+    private function applyBalitaScope(Builder $query, ?User $user): Builder
     {
+        if ($user === null) {
+            return $query->where('is_public', true);
+        }
+
         if ($user->isKader()) {
             return $user->posyandu_id === null
                 ? $query->whereRaw('1 = 0')
@@ -194,8 +209,12 @@ class MonitoringController extends Controller
         return $query;
     }
 
-    private function applyIbuHamilScope(Builder $query, User $user): Builder
+    private function applyIbuHamilScope(Builder $query, ?User $user): Builder
     {
+        if ($user === null) {
+            return $query->where('is_public', true);
+        }
+
         if ($user->isKader()) {
             return $user->posyandu_id === null
                 ? $query->whereRaw('1 = 0')

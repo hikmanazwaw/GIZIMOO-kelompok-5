@@ -17,27 +17,27 @@ class ConsultationMessageController extends Controller
     ): RedirectResponse {
         $sender = $request->user();
         $consultation->loadMissing(['bidan.user', 'familyUser']);
-        $recipient = $sender->getKey() === $consultation->family_user_id
+        $recipient = $sender === null || $sender->getKey() === $consultation->family_user_id
             ? $consultation->bidan->user
             : $consultation->familyUser;
 
-        if ($recipient === null) {
+        if ($recipient === null && $sender?->isBidan() !== true) {
             return back()->with('error', 'Penerima pesan tidak memiliki akun aktif. Hubungi administrator.');
         }
 
         DB::transaction(function () use ($request, $consultation, $sender, $recipient): void {
             ConsultationMessage::query()->create([
                 'consultation_id' => $consultation->getKey(),
-                'sender_user_id' => $sender->getKey(),
-                'recipient_user_id' => $recipient->getKey(),
-                'sender_name' => $sender->isBidan()
+                'sender_user_id' => $sender?->getKey(),
+                'recipient_user_id' => $recipient?->getKey(),
+                'sender_name' => $sender?->isBidan()
                     ? ($sender->bidan?->nama_bidan ?? $sender->name)
-                    : $sender->name,
+                    : ($sender?->name ?? $consultation->family_name),
                 'body' => $request->validated('body'),
             ]);
         });
 
-        $recipient->notify(new ConsultationActivityNotification(
+        $recipient?->notify(new ConsultationActivityNotification(
             'Pesan baru dalam konsultasi',
             $consultation->getKey(),
         ));

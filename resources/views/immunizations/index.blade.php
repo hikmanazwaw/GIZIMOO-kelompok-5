@@ -19,8 +19,8 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('immunizations.index') }}" method="GET" class="row g-2 mb-4">
                 <div class="col-md">
-                    <label class="visually-hidden" for="search">Cari nama, NIK, imunisasi, atau tanggal</label>
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Cari nama anak, NIK, atau imunisasi">
+                    <label class="visually-hidden" for="search">@guest Cari nama imunisasi atau tanggal @else Cari nama, NIK, imunisasi, atau tanggal @endguest</label>
+                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="@guest Cari imunisasi @else Cari nama anak, NIK, atau imunisasi @endguest">
                 </div>
                 <div class="col-sm-6 col-md-auto">
                     <label class="visually-hidden" for="status">Filter status</label>
@@ -60,8 +60,8 @@
                     <thead>
                         <tr>
                             <th scope="col">No.</th>
-                            <th scope="col">Nama Anak</th>
-                            <th scope="col">NIK</th>
+                            <th scope="col">@guest Profil @else Nama Anak @endguest</th>
+                            @auth <th scope="col">NIK</th> @endauth
                             <th scope="col">Nama Imunisasi</th>
                             <th scope="col">Tanggal Pemberian</th>
                             <th scope="col">Jadwal Berikutnya</th>
@@ -73,8 +73,8 @@
                         @forelse ($immunizations as $immunization)
                             <tr>
                                 <td>{{ $immunizations->firstItem() + $loop->index }}</td>
-                                <td>{{ $immunization->balita->nama_anak }}</td>
-                                <td class="text-nowrap">{{ $immunization->balita->nik_anak }}</td>
+                                <td>@guest Profil balita terpublikasi @else {{ $immunization->balita->nama_anak }} @endguest</td>
+                                @auth <td class="text-nowrap">{{ $immunization->balita->nik_anak }}</td> @endauth
                                 <td>{{ $immunization->nama_imunisasi }}</td>
                                 <td class="text-nowrap">{{ $immunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
                                 <td class="text-nowrap">{{ $immunization->tanggal_imunisasi_berikutnya?->format('d-m-Y') ?? '-' }}</td>
@@ -111,7 +111,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-secondary py-5">
+                                <td colspan="@auth 8 @else 7 @endauth" class="text-center text-secondary py-5">
                                     {{ $search !== '' || $status !== '' || $jenis !== '' ? 'Riwayat imunisasi tidak ditemukan.' : 'Belum ada riwayat imunisasi.' }}
                                 </td>
                             </tr>

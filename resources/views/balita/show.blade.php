@@ -3,13 +3,16 @@
 @section('title', 'Detail Profil Balita')
 
 @section('content')
+    @php
+        $profileLabel = auth()->guest() ? 'balita terpublikasi' : $balita->nama_anak;
+    @endphp
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
             <a href="{{ route('balita.index') }}" class="text-decoration-none text-gizimoo">
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke daftar
             </a>
             <h1 class="h2 mt-3 mb-1">Detail Profil Balita</h1>
-            <p class="text-secondary mb-0">Informasi lengkap {{ $balita->nama_anak }}.</p>
+            <p class="text-secondary mb-0">Informasi pemantauan {{ $profileLabel }}.</p>
         </div>
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('immunization-timelines.child', $balita) }}" class="btn btn-outline-success">
@@ -25,6 +28,7 @@
 
     <section class="card page-card">
         <div class="card-body p-3 p-lg-4">
+            @auth
             <dl class="row mb-0">
                 <dt class="col-sm-4 col-lg-3 py-2">NIK Anak</dt>
                 <dd class="col-sm-8 col-lg-9 py-2">{{ $balita->nik_anak }}</dd>
@@ -44,6 +48,9 @@
                 <dt class="col-sm-4 col-lg-3 py-2">Nama Ibu</dt>
                 <dd class="col-sm-8 col-lg-9 py-2">{{ $balita->nama_ibu }}</dd>
             </dl>
+            @else
+                <p class="mb-0">Identitas pribadi disamarkan. Profil ini ditampilkan untuk pemantauan publik dengan persetujuan keluarga.</p>
+            @endauth
         </div>
     </section>
 
@@ -88,7 +95,7 @@
     <div class="d-flex justify-content-between align-items-center gap-3 mt-5 mb-3">
         <div>
             <h2 class="h4 mb-1">Riwayat Catatan Gizi</h2>
-            <p class="text-secondary mb-0">Hasil pemeriksaan pertumbuhan {{ $balita->nama_anak }}.</p>
+            <p class="text-secondary mb-0">Hasil pemeriksaan pertumbuhan {{ $profileLabel }}.</p>
         </div>
         @can('create', App\Models\GrowthRecord::class)
             <a href="{{ route('growth-records.create', ['balita_id' => $balita->id]) }}" class="btn btn-gizimoo">
@@ -131,7 +138,7 @@
                                     @endphp
                                     <span class="badge text-bg-{{ $statusClass }}">{{ $growthRecord->status_gizi }}</span>
                                 </td>
-                                <td>{{ $growthRecord->catatan ?: '-' }}</td>
+                                <td>@auth {{ $growthRecord->catatan ?: '-' }} @else — @endauth</td>
                                 <td class="text-end">
                                     <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                                 </td>
@@ -150,7 +157,7 @@
     <div class="d-flex justify-content-between align-items-center gap-3 mt-5 mb-3">
         <div>
             <h2 class="h4 mb-1">Riwayat Imunisasi</h2>
-            <p class="text-secondary mb-0">Data vaksin yang diberikan atau dijadwalkan untuk {{ $balita->nama_anak }}.</p>
+            <p class="text-secondary mb-0">Data vaksin yang diberikan atau dijadwalkan untuk {{ $profileLabel }}.</p>
         </div>
         @can('create', App\Models\Immunization::class)
             <a href="{{ route('immunizations.create', ['balita_id' => $balita->id]) }}" class="btn btn-gizimoo">

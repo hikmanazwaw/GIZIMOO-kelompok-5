@@ -11,6 +11,7 @@ use App\Models\ConsultationSchedule;
 use App\Models\User;
 use App\Notifications\ConsultationActivityNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
 use Tests\TestCase;
 
 class ConsultationWorkflowTest extends TestCase
@@ -243,5 +244,155 @@ class ConsultationWorkflowTest extends TestCase
             ->assertDontSee('<script>alert(1)</script>', false);
 
         $this->assertSame(0, $bidanUser->unreadNotifications()->count());
+    }
+
+    public function test_guest_can_create_a_session_owned_consultation_and_send_messages(): void
+    {
+        Auth::logout();
+        $bidanUser = User::factory()->bidan()->create();
+        $bidan = Bidan::factory()->create([
+            'user_id' => $bidanUser->getKey(),
+            'status_aktif' => 'Aktif',
+        ]);
+        $category = ConsultationCategory::query()->where('slug', 'kehamilan')->firstOrFail();
+
+        $this->post(route('consultations.store'), [
+            'consultation_category_id' => $category->getKey(),
+            'bidan_id' => $bidan->getKey(),
+            'family_name' => 'Pengunjung Uji',
+            'family_contact' => '+62 812-3456-7890',
+            'topic' => 'Konsultasi pengunjung',
+            'description' => 'Pertanyaan awal dari pengunjung.',
+            'method' => 'pesan',
+        ])->assertRedirect();
+
+        $consultation = Consultation::query()->firstOrFail();
+        $this->assertDatabaseHas('consultations', [
+            'id' => $consultation->getKey(),
+            'family_user_id' => null,
+            'family_name' => 'Pengunjung Uji',
+            'family_contact' => '+62 812-3456-7890',
+        ]);
+
+        $this->get(route('consultations.show', $consultation))
+            ->assertOk()
+            ->assertSeeText('Konsultasi pengunjung')
+            ->assertSeeText('Pengunjung Uji')
+            ->assertDontSeeText('+62 812-3456-7890');
+
+        $messageBody = '<script>alert(1)</script>';
+        $this->post(route('consultations.messages.store', $consultation), ['body' => $messageBody])
+            ->assertRedirect(route('consultations.show', $consultation));
+
+        $this->assertDatabaseHas('consultation_messages', [
+            'consultation_id' => $consultation->getKey(),
+            'sender_user_id' => null,
+            'recipient_user_id' => $bidanUser->getKey(),
+            'sender_name' => 'Pengunjung Uji',
+            'body' => $messageBody,
+        ]);
+        $this->get(route('consultations.show', $consultation))
+            ->assertOk()
+            ->assertSee('&lt;script&gt;alert(1)&lt;/script&gt;', false)
+            ->assertDontSee($messageBody, false);
+
+        $otherConsultation = Consultation::query()->create([
+            'family_name' => 'Pengunjung Lain',
+            'bidan_id' => $bidan->getKey(),
+            'consultation_category_id' => $category->getKey(),
+            'topic' => 'Percakapan privat',
+            'description' => 'Tidak boleh terlihat dalam sesi ini.',
+            'method' => 'pesan',
+            'status' => Consultation::STATUS_PENDING,
+        ]);
+
+        $this->get(route('consultations.show', $otherConsultation))->assertNotFound();
+    }
+
+    public function test_guest_can_request_an_offline_consultation_slot(): void
+    {
+        Auth::logout();
+        $bidanUser = User::factory()->bidan()->create();
+        $bidan = Bidan::factory()->create([
+            'user_id' => $bidanUser->getKey(),
+            'status_aktif' => 'Aktif',
+        ]);
+        $category = ConsultationCategory::query()->where('slug', 'kehamilan')->firstOrFail();
+        $slot = ConsultationAvailabilitySlot::query()->create([
+            'bidan_id' => $bidan->getKey(),
+            'created_by_user_id' => $bidanUser->getKey(),
+            'starts_at' => now()->addDays(2),
+            'ends_at' => now()->addDays(2)->addHour(),
+            'status' => ConsultationAvailabilitySlot::STATUS_AVAILABLE,
+        ]);
+
+        $this->post(route('consultations.store'), [
+            'consultation_category_id' => $category->getKey(),
+            'bidan_id' => $bidan->getKey(),
+            'family_name' => 'Pengunjung Jadwal',
+            'family_contact' => '081234567890',
+            'topic' => 'Pemesanan konsultasi',
+            'description' => 'Mohon jadwal konsultasi.',
+            'method' => 'telepon',
+            'availability_slot_id' => $slot->getKey(),
+        ])->assertRedirect();
+
+        $consultation = Consultation::query()->firstOrFail();
+        $this->assertDatabaseHas('consultation_schedules', [
+            'consultation_id' => $consultation->getKey(),
+            'requested_by_user_id' => null,
+            'status' => ConsultationSchedule::STATUS_PENDING,
+        ]);
+        $this->assertDatabaseHas('consultation_availability_slots', [
+            'id' => $slot->getKey(),
+            'status' => ConsultationAvailabilitySlot::STATUS_REQUESTED,
+        ]);
+    }
+
+    public function test_guest_consultation_bookings_are_rate_limited(): void
+    {
+        Auth::logout();
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.101']);
+
+        for ($attempt = 0; $attempt < 5; $attempt++) {
+            $this->from(route('consultations.create'))
+                ->post(route('consultations.store'), [])
+                ->assertSessionHasErrors();
+        }
+
+        $this->post(route('consultations.store'), [])->assertTooManyRequests();
+        $this->assertDatabaseCount('consultations', 0);
+    }
+
+    public function test_guest_messages_are_rate_limited(): void
+    {
+        Auth::logout();
+        $bidanUser = User::factory()->bidan()->create();
+        $bidan = Bidan::factory()->create([
+            'user_id' => $bidanUser->getKey(),
+            'status_aktif' => 'Aktif',
+        ]);
+        $category = ConsultationCategory::query()->where('slug', 'kehamilan')->firstOrFail();
+        $consultation = Consultation::query()->create([
+            'family_name' => 'Pengunjung Batas',
+            'bidan_id' => $bidan->getKey(),
+            'consultation_category_id' => $category->getKey(),
+            'topic' => 'Uji batas pesan',
+            'description' => 'Percakapan uji.',
+            'method' => 'pesan',
+            'status' => Consultation::STATUS_PENDING,
+        ]);
+        $this->withSession([Consultation::VISITOR_SESSION_KEY => [$consultation->getKey()]]);
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.102']);
+
+        for ($attempt = 0; $attempt < 20; $attempt++) {
+            $this->from(route('consultations.show', $consultation))
+                ->post(route('consultations.messages.store', $consultation), [])
+                ->assertSessionHasErrors(['body']);
+        }
+
+        $this->post(route('consultations.messages.store', $consultation), [])
+            ->assertTooManyRequests();
+        $this->assertDatabaseCount('consultation_messages', 0);
     }
 }

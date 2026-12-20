@@ -90,6 +90,15 @@
             @error('catatan') <div class="invalid-feedback">{{ $message }}</div> @enderror
         </div>
         @if (auth()->user()->isAdmin())
+            <div class="col-12">
+                <div class="form-check">
+                    <input type="hidden" name="is_public" value="0">
+                    <input class="form-check-input" type="checkbox" id="is_public" name="is_public" value="1" @checked(old('is_public', $ibuHamil?->is_public))>
+                    <label class="form-check-label" for="is_public">Publikasikan pemantauan secara anonim</label>
+                    <div class="form-text">Aktifkan hanya setelah persetujuan ibu. NIK, kontak, dan identitas langsung tidak ditampilkan kepada pengunjung.</div>
+                    @error('is_public') <div class="text-danger small">{{ $message }}</div> @enderror
+                </div>
+            </div>
             <div class="col-md-6">
                 <label for="posyandu_id" class="form-label">Posyandu cakupan</label>
                 <select id="posyandu_id" name="posyandu_id" class="form-select @error('posyandu_id') is-invalid @enderror">

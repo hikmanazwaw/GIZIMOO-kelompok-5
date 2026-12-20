@@ -1,9 +1,12 @@
 @extends('layouts.app')
 @section('title', 'Detail Ibu Hamil')
 @section('content')
+    @php
+        $profileLabel = auth()->guest() ? 'ibu terpublikasi' : $ibuHamil->nama_ibu;
+    @endphp
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
-            <h1 class="h2 mb-1">{{ $ibuHamil->nama_ibu }}</h1>
+            <h1 class="h2 mb-1">{{ $profileLabel }}</h1>
             <p class="text-secondary mb-0">Detail data ibu hamil.</p>
         </div>
         <div class="d-flex gap-2">
@@ -22,6 +25,7 @@
             <section class="card page-card h-100">
                 <div class="card-header bg-white fw-bold">Identitas Ibu</div>
                 <div class="card-body">
+                    @auth
                     <dl class="row mb-0">
                         <dt class="col-sm-4">NIK</dt><dd class="col-sm-8">{{ $ibuHamil->nik_ibu }}</dd>
                         <dt class="col-sm-4">Nama Ibu</dt><dd class="col-sm-8">{{ $ibuHamil->nama_ibu }}</dd>
@@ -31,6 +35,9 @@
                         <dt class="col-sm-4">Nomor HP</dt><dd class="col-sm-8">{{ $ibuHamil->no_hp }}</dd>
                         <dt class="col-sm-4">Nama Suami</dt><dd class="col-sm-8">{{ $ibuHamil->nama_suami ?: '-' }}</dd>
                     </dl>
+                    @else
+                        <p class="mb-0">Identitas pribadi disamarkan. Profil ini ditampilkan untuk pemantauan publik dengan persetujuan ibu.</p>
+                    @endauth
                 </div>
             </section>
         </div>
@@ -39,23 +46,29 @@
                 <div class="card-header bg-white fw-bold">Informasi Kehamilan</div>
                 <div class="card-body">
                     <dl class="row mb-0">
+                        @auth
                         <dt class="col-sm-5">Urutan Kehamilan</dt><dd class="col-sm-7">{{ $ibuHamil->kehamilan_ke }}</dd>
                         <dt class="col-sm-5">HPHT</dt><dd class="col-sm-7">{{ $ibuHamil->hpht_indonesia }}</dd>
                         <dt class="col-sm-5">HPL</dt><dd class="col-sm-7">{{ $ibuHamil->hpl_indonesia }}</dd>
+                        @endauth
                         <dt class="col-sm-5">Usia Kehamilan</dt><dd class="col-sm-7">{{ $ibuHamil->usia_kehamilan }}</dd>
+                        @auth
                         <dt class="col-sm-5">Golongan Darah</dt><dd class="col-sm-7">{{ $ibuHamil->golongan_darah ?: '-' }}</dd>
                         <dt class="col-sm-5">Berat Badan Awal</dt><dd class="col-sm-7">{{ $ibuHamil->berat_badan_awal ? number_format((float) $ibuHamil->berat_badan_awal, 2, ',', '.') .' kg' : '-' }}</dd>
                         <dt class="col-sm-5">Tinggi Badan</dt><dd class="col-sm-7">{{ $ibuHamil->tinggi_badan ? number_format((float) $ibuHamil->tinggi_badan, 2, ',', '.') .' cm' : '-' }}</dd>
+                        @endauth
                         <dt class="col-sm-5">Status</dt><dd class="col-sm-7">{{ $ibuHamil->status_kehamilan }}</dd>
                     </dl>
                 </div>
             </section>
         </div>
         <div class="col-12">
+            @auth
             <section class="card page-card">
                 <div class="card-header bg-white fw-bold">Catatan Tambahan</div>
                 <div class="card-body">{{ $ibuHamil->catatan ?: '-' }}</div>
             </section>
+            @endauth
         </div>
     </div>
 
@@ -93,7 +106,7 @@
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-5 mb-3">
         <div>
             <h2 class="h4 mb-1">Riwayat Pemantauan Gizi</h2>
-            <p class="text-secondary mb-0">Catatan pemeriksaan {{ $ibuHamil->nama_ibu }}.</p>
+            <p class="text-secondary mb-0">Catatan pemeriksaan {{ $profileLabel }}.</p>
         </div>
         @can('create', App\Models\IbuGrowthRecord::class)
             <a href="{{ route('ibu-growth-records.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">
@@ -135,7 +148,7 @@
                                         <span class="badge text-bg-danger">{{ $record->status_gizi }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $record->catatan ?: '-' }}</td>
+                                <td>@auth {{ $record->catatan ?: '-' }} @else — @endauth</td>
                                 <td class="text-end">
                                     <a href="{{ route('ibu-growth-records.show', $record) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
                                 </td>
@@ -152,7 +165,7 @@
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mt-5 mb-3">
         <div>
             <h2 class="h4 mb-1">Riwayat Imunisasi Ibu</h2>
-            <p class="text-secondary mb-0">Riwayat pemberian dan jadwal imunisasi {{ $ibuHamil->nama_ibu }}.</p>
+            <p class="text-secondary mb-0">Riwayat pemberian dan jadwal imunisasi {{ $profileLabel }}.</p>
         </div>
         @can('create', App\Models\IbuImmunization::class)
             <a href="{{ route('ibu-immunizations.create', ['ibu_hamil_id' => $ibuHamil->id]) }}" class="btn btn-gizimoo">

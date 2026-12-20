@@ -16,7 +16,7 @@ class BidanController extends Controller
 {
     public function __construct(private readonly BidanAvatarGenerator $avatarGenerator)
     {
-        $this->authorizeResource(Bidan::class, 'bidan');
+        $this->authorizeResource(Bidan::class, 'bidan', ['except' => ['index', 'show']]);
     }
 
     /**
@@ -33,13 +33,22 @@ class BidanController extends Controller
         $direction = in_array($direction, ['asc', 'desc'], true)
             ? $direction
             : ($sort === 'nama_bidan' ? 'asc' : 'desc');
+        $user = $request->user();
+
+        if ($user !== null) {
+            $this->authorize('viewAny', Bidan::class);
+        }
 
         $bidans = Bidan::query()
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
+            ->when($user === null, fn (Builder $query) => $query->where('status_aktif', 'Aktif'))
+            ->when($search !== '', function (Builder $query) use ($search, $user): void {
+                $query->where(function (Builder $query) use ($search, $user): void {
                     $query->where('nama_bidan', 'like', '%'.$search.'%')
-                        ->orWhere('nomor_str', 'like', '%'.$search.'%')
                         ->orWhere('tempat_praktik', 'like', '%'.$search.'%');
+
+                    if ($user !== null) {
+                        $query->orWhere('nomor_str', 'like', '%'.$search.'%');
+                    }
                 });
             })
             ->when(in_array($status, ['Aktif', 'Cuti', 'Nonaktif'], true), function (Builder $query) use ($status): void {
@@ -54,6 +63,7 @@ class BidanController extends Controller
             ->withQueryString();
 
         $tempatPraktiks = Bidan::query()
+            ->when($user === null, fn (Builder $query) => $query->where('status_aktif', 'Aktif'))
             ->select('tempat_praktik')
             ->distinct()
             ->orderBy('tempat_praktik')
@@ -113,8 +123,14 @@ class BidanController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Bidan $bidan): View
+    public function show(Request $request, Bidan $bidan): View
     {
+        if ($request->user() === null) {
+            abort_unless($bidan->status_aktif === 'Aktif', 404);
+        } else {
+            $this->authorize('view', $bidan);
+        }
+
         $this->ensureAvatar($bidan);
 
         return view('bidans.show', compact('bidan'));

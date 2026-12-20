@@ -17,8 +17,24 @@ class StoreConsultationScheduleRequest extends FormRequest
     {
         $consultation = $this->route('consultation');
 
-        return $consultation instanceof Consultation
-            && ($this->user()?->can('requestSchedule', $consultation) ?? false);
+        if (! $consultation instanceof Consultation) {
+            return false;
+        }
+
+        if ($this->user() !== null) {
+            return $this->user()->can('requestSchedule', $consultation);
+        }
+
+        return in_array(
+            (int) $consultation->getKey(),
+            array_map('intval', $this->session()->get(Consultation::VISITOR_SESSION_KEY, [])),
+            true,
+        )
+            && in_array($consultation->status, [
+                Consultation::STATUS_PENDING,
+                Consultation::STATUS_ACCEPTED,
+            ], true)
+            && ! $consultation->schedules()->whereIn('status', ['pending', 'confirmed'])->exists();
     }
 
     /**

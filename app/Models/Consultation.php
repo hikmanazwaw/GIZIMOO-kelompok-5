@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Consultation extends Model
 {
+    public const VISITOR_SESSION_KEY = 'visitor_consultation_ids';
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_ACCEPTED = 'accepted';
@@ -22,6 +24,7 @@ class Consultation extends Model
     protected $fillable = [
         'family_user_id',
         'family_name',
+        'family_contact',
         'bidan_id',
         'consultation_category_id',
         'balita_id',

@@ -55,12 +55,15 @@
         <div class="col-12 col-lg-6">
             <section class="card page-card h-100">
                 <div class="card-body p-3 p-lg-4">
-                    <h2 class="h5 mb-3">Legalitas &amp; Kontak</h2>
+                    <h2 class="h5 mb-3">Informasi Kontak</h2>
                     <dl class="row mb-0">
-                        <dt class="col-sm-5 py-2">Nomor STR</dt>
-                        <dd class="col-sm-7 py-2">{{ $bidan->nomor_str ?: '-' }}</dd>
-                        <dt class="col-sm-5 py-2">Nomor SIPB</dt>
-                        <dd class="col-sm-7 py-2">{{ $bidan->nomor_sipb ?: '-' }}</dd>
+                        @auth
+                            <dt class="col-sm-5 py-2">Nomor STR</dt>
+                            <dd class="col-sm-7 py-2">{{ $bidan->nomor_str ?: '-' }}</dd>
+                            <dt class="col-sm-5 py-2">Nomor SIPB</dt>
+                            <dd class="col-sm-7 py-2">{{ $bidan->nomor_sipb ?: '-' }}</dd>
+                        @endauth
+                        @auth
                         <dt class="col-sm-5 py-2">No. Telepon/WA</dt>
                         <dd class="col-sm-7 py-2">{{ $bidan->no_telepon }}</dd>
                         <dt class="col-sm-5 py-2">Email</dt>
@@ -71,12 +74,20 @@
                                 -
                             @endif
                         </dd>
+                        @else
+                            <dt class="col-sm-5 py-2">Kontak</dt>
+                            <dd class="col-sm-7 py-2">Gunakan formulir konsultasi GIZIMOO.</dd>
+                        @endauth
                     </dl>
+                    @auth
                     @if ($bidan->status_aktif === 'Aktif' && $bidan->whatsapp_link)
                         <a href="{{ $bidan->whatsapp_link }}" class="btn btn-success mt-2" target="_blank" rel="noopener noreferrer">
                             <i class="bi bi-whatsapp me-1"></i> Hubungi via WhatsApp
                         </a>
                     @endif
+                    @else
+                        <a href="{{ route('consultations.create') }}" class="btn btn-gizimoo mt-2">Ajukan Konsultasi</a>
+                    @endauth
                 </div>
             </section>
         </div>
@@ -90,20 +101,24 @@
                         <dd class="col-sm-7 py-2">{{ $bidan->tempat_praktik }}</dd>
                         <dt class="col-sm-5 py-2">Jadwal Praktik</dt>
                         <dd class="col-sm-7 py-2">{{ $bidan->jadwal_praktik ?: '-' }}</dd>
-                        <dt class="col-sm-5 py-2">Alamat</dt>
-                        <dd class="col-sm-7 py-2">{{ $bidan->alamat ?: '-' }}</dd>
+                        @auth
+                            <dt class="col-sm-5 py-2">Alamat</dt>
+                            <dd class="col-sm-7 py-2">{{ $bidan->alamat ?: '-' }}</dd>
+                        @endauth
                     </dl>
                 </div>
             </section>
         </div>
 
-        <div class="col-12">
-            <section class="card page-card">
-                <div class="card-body p-3 p-lg-4">
-                    <h2 class="h5 mb-3">Catatan Tambahan</h2>
-                    <p class="mb-0">{{ $bidan->catatan ?: 'Tidak ada catatan tambahan.' }}</p>
-                </div>
-            </section>
-        </div>
+        @auth
+            <div class="col-12">
+                <section class="card page-card">
+                    <div class="card-body p-3 p-lg-4">
+                        <h2 class="h5 mb-3">Catatan Tambahan</h2>
+                        <p class="mb-0">{{ $bidan->catatan ?: 'Tidak ada catatan tambahan.' }}</p>
+                    </div>
+                </section>
+            </div>
+        @endauth
     </div>
 @endsection

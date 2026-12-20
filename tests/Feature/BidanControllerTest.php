@@ -6,6 +6,7 @@ use App\Models\Bidan;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -101,6 +102,36 @@ class BidanControllerTest extends TestCase
             ->assertOk()
             ->assertSeeText('Hubungi via WhatsApp')
             ->assertSee('https://wa.me/6281234567890');
+    }
+
+    public function test_guest_sees_practice_information_without_private_contact_or_licence_numbers(): void
+    {
+        Auth::logout();
+        Storage::fake('public');
+        $bidan = Bidan::factory()->create([
+            'nama_bidan' => 'Bidan Publik',
+            'nomor_str' => 'STR-PRIVATE-001',
+            'nomor_sipb' => 'SIPB-PRIVATE-001',
+            'no_telepon' => '081234567890',
+            'email' => 'private-bidan@example.test',
+            'alamat' => 'Alamat Pribadi 123',
+            'tempat_praktik' => 'Klinik Publik',
+            'jadwal_praktik' => 'Senin 08.00-12.00',
+            'catatan' => 'Catatan internal bidan',
+            'status_aktif' => 'Aktif',
+        ]);
+
+        $this->get(route('bidans.show', $bidan))
+            ->assertOk()
+            ->assertSeeText('Klinik Publik')
+            ->assertSeeText('Senin 08.00-12.00')
+            ->assertSeeText('Ajukan Konsultasi')
+            ->assertDontSeeText('STR-PRIVATE-001')
+            ->assertDontSeeText('SIPB-PRIVATE-001')
+            ->assertDontSeeText('081234567890')
+            ->assertDontSeeText('private-bidan@example.test')
+            ->assertDontSeeText('Alamat Pribadi 123')
+            ->assertDontSeeText('Catatan internal bidan');
     }
 
     public function test_store_generates_a_persistent_unique_avatar_when_photo_is_not_uploaded(): void

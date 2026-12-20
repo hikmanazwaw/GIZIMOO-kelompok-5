@@ -17,7 +17,10 @@ class ReminderController extends Controller
 {
     public function index(Request $request): View
     {
-        $this->authorize('viewAny', Immunization::class);
+        $user = $request->user();
+        if ($user !== null) {
+            $this->authorize('viewAny', Immunization::class);
+        }
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -33,18 +36,18 @@ class ReminderController extends Controller
         $endDate = $filters['end_date'] ?? '';
         $today = now()->startOfDay();
         $todayDate = $today->toDateString();
-        $user = $request->user();
 
         $balitaReminders = Immunization::query()
             ->join('balitas', 'balitas.id', '=', 'immunizations.balita_id')
-            ->when($user->isKader(), function (EloquentBuilder $query) use ($user): void {
+            ->when($user === null, fn (EloquentBuilder $query) => $query->where('balitas.is_public', true))
+            ->when($user?->isKader(), function (EloquentBuilder $query) use ($user): void {
                 if ($user->posyandu_id === null) {
                     $query->whereRaw('1 = 0');
                 } else {
                     $query->where('balitas.posyandu_id', $user->posyandu_id);
                 }
             })
-            ->when($user->isKeluarga(), fn (EloquentBuilder $query) => $query->whereExists(
+            ->when($user?->isKeluarga(), fn (EloquentBuilder $query) => $query->whereExists(
                 function (QueryBuilder $familyQuery) use ($user): void {
                     $familyQuery->selectRaw('1')
                         ->from('balita_user')
@@ -55,6 +58,7 @@ class ReminderController extends Controller
             ->selectRaw("
                 'balita' as kategori,
                 immunizations.id as record_id,
+                balitas.id as profile_id,
                 balitas.nik_anak as nik,
                 balitas.nama_anak as nama_peserta,
                 balitas.tanggal_lahir as tanggal_lahir,
@@ -74,14 +78,15 @@ class ReminderController extends Controller
             ");
         $ibuReminders = IbuImmunization::query()
             ->join('ibu_hamils', 'ibu_hamils.id', '=', 'ibu_immunizations.ibu_hamil_id')
-            ->when($user->isKader(), function (EloquentBuilder $query) use ($user): void {
+            ->when($user === null, fn (EloquentBuilder $query) => $query->where('ibu_hamils.is_public', true))
+            ->when($user?->isKader(), function (EloquentBuilder $query) use ($user): void {
                 if ($user->posyandu_id === null) {
                     $query->whereRaw('1 = 0');
                 } else {
                     $query->where('ibu_hamils.posyandu_id', $user->posyandu_id);
                 }
             })
-            ->when($user->isKeluarga(), fn (EloquentBuilder $query) => $query->whereExists(
+            ->when($user?->isKeluarga(), fn (EloquentBuilder $query) => $query->whereExists(
                 function (QueryBuilder $familyQuery) use ($user): void {
                     $familyQuery->selectRaw('1')
                         ->from('ibu_hamil_user')
@@ -92,6 +97,7 @@ class ReminderController extends Controller
             ->selectRaw("
                 'ibu' as kategori,
                 ibu_immunizations.id as record_id,
+                ibu_hamils.id as profile_id,
                 ibu_hamils.nik_ibu as nik,
                 ibu_hamils.nama_ibu as nama_peserta,
                 ibu_hamils.tanggal_lahir as tanggal_lahir,
@@ -113,11 +119,15 @@ class ReminderController extends Controller
         $filteredQuery = clone $recordsQuery;
 
         $filteredQuery
-            ->when($search !== '', function (QueryBuilder $query) use ($search): void {
-                $query->where(function (QueryBuilder $query) use ($search): void {
-                    $query->where('nama_peserta', 'like', '%'.$search.'%')
-                        ->orWhere('nik', 'like', '%'.$search.'%')
-                        ->orWhere('jenis', 'like', '%'.$search.'%');
+            ->when($search !== '', function (QueryBuilder $query) use ($search, $user): void {
+                $query->where(function (QueryBuilder $query) use ($search, $user): void {
+                    if ($user !== null) {
+                        $query->where('nama_peserta', 'like', '%'.$search.'%')
+                            ->orWhere('nik', 'like', '%'.$search.'%')
+                            ->orWhere('jenis', 'like', '%'.$search.'%');
+                    } else {
+                        $query->where('jenis', 'like', '%'.$search.'%');
+                    }
                 });
             })
             ->when($tab === 'balita', fn (QueryBuilder $query) => $query->where('kategori', 'balita'))
@@ -158,19 +168,23 @@ class ReminderController extends Controller
         }
 
         $reminders = $filteredQuery->paginate(15)->withQueryString();
-        $reminders->getCollection()->transform(fn (object $reminder): object => $this->present($reminder, $today));
+        $reminders->getCollection()->transform(
+            fn (object $reminder): object => $this->present($reminder, $today, $user === null),
+        );
 
         $upcomingNotifications = $this->notifications(
             clone $recordsQuery,
             $today,
             $today->copy()->addDays(7),
             false,
+            $user === null,
         );
         $overdueNotifications = $this->notifications(
             clone $recordsQuery,
             $today,
             $today,
             true,
+            $user === null,
         );
         $balitaCounts = $this->scheduleCounts(
             Immunization::query()->whereHas('balita', fn (EloquentBuilder $query) => $this->scopeBalitas($query, $user)),
@@ -204,7 +218,13 @@ class ReminderController extends Controller
     /**
      * @return Collection<int, object>
      */
-    private function notifications(QueryBuilder $query, Carbon $today, Carbon $endDate, bool $overdue): Collection
+    private function notifications(
+        QueryBuilder $query,
+        Carbon $today,
+        Carbon $endDate,
+        bool $overdue,
+        bool $isPublicVisitor,
+    ): Collection
     {
         $query->where('stored_status', '!=', 'Sudah Diberikan')
             ->whereNotNull('tanggal_jadwal');
@@ -227,12 +247,12 @@ class ReminderController extends Controller
         }
 
         $records = $query->orderBy('tanggal_jadwal')->limit(10)->get()
-            ->map(fn (object $reminder): object => $this->present($reminder, $today));
+            ->map(fn (object $reminder): object => $this->present($reminder, $today, $isPublicVisitor));
 
         return $records;
     }
 
-    private function present(object $reminder, Carbon $today): object
+    private function present(object $reminder, Carbon $today, bool $isPublicVisitor = false): object
     {
         $birthDate = Carbon::parse($reminder->tanggal_lahir);
         $age = $birthDate->diff(now());
@@ -274,6 +294,13 @@ class ReminderController extends Controller
         $reminder->complete_url = route($isChild ? 'immunizations.mark-given' : 'ibu-immunizations.mark-given', $reminder->record_id);
         $reminder->category_label = $isChild ? 'Balita' : 'Ibu';
 
+        if ($isPublicVisitor) {
+            $reminder->nama_peserta = 'Profil '.($isChild ? 'balita' : 'ibu').' terpublikasi';
+            $reminder->nik = null;
+            $reminder->tanggal_lahir_tampil = 'Disamarkan';
+            $reminder->lokasi = null;
+        }
+
         return $reminder;
     }
 
@@ -293,8 +320,12 @@ class ReminderController extends Controller
         ];
     }
 
-    private function scopeBalitas(EloquentBuilder $query, User $user): EloquentBuilder
+    private function scopeBalitas(EloquentBuilder $query, ?User $user): EloquentBuilder
     {
+        if ($user === null) {
+            return $query->where('is_public', true);
+        }
+
         if ($user->isKader()) {
             return $user->posyandu_id === null
                 ? $query->whereRaw('1 = 0')
@@ -311,8 +342,12 @@ class ReminderController extends Controller
         return $query;
     }
 
-    private function scopeIbuHamils(EloquentBuilder $query, User $user): EloquentBuilder
+    private function scopeIbuHamils(EloquentBuilder $query, ?User $user): EloquentBuilder
     {
+        if ($user === null) {
+            return $query->where('is_public', true);
+        }
+
         if ($user->isKader()) {
             return $user->posyandu_id === null
                 ? $query->whereRaw('1 = 0')

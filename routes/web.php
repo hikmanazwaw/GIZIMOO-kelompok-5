@@ -23,15 +23,32 @@ use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return view('home');
-});
-
+Route::view('/', 'home')->name('home');
 Route::view('/about', 'about')->name('about');
 Route::view('/features', 'features')->name('features');
+Route::view('/services', 'services')->name('services');
 
 Route::get('/login', [AuthController::class, 'create'])->name('login');
 Route::post('/login', [AuthController::class, 'store'])->name('login.store');
+
+Route::get('/pemantauan', [MonitoringController::class, 'index'])->name('monitoring.index');
+Route::get('/pemantauan/imunisasi', [MonitoringController::class, 'immunizations'])->name('monitoring.immunizations');
+Route::get('/jadwal-imunisasi', [ImmunizationTimelineController::class, 'index'])->name('immunization-timelines.index');
+Route::get('/balita/{balita}/jadwal-imunisasi', [ImmunizationTimelineController::class, 'child'])->name('immunization-timelines.child');
+Route::get('/ibu-hamils/{ibuHamil}/jadwal-imunisasi', [ImmunizationTimelineController::class, 'mother'])->name('immunization-timelines.mother');
+Route::get('/pengingat', [ReminderController::class, 'index'])->name('reminders.index');
+
+Route::get('/konsultasi-bidan', [ConsultationController::class, 'index'])->name('consultations.index');
+Route::get('/konsultasi-bidan/buat', [ConsultationController::class, 'create'])->name('consultations.create');
+Route::post('/konsultasi-bidan', [ConsultationController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('consultations.store');
+Route::post('/konsultasi-bidan/{consultation}/messages', [ConsultationMessageController::class, 'store'])
+    ->middleware('throttle:20,1')
+    ->name('consultations.messages.store');
+Route::post('/konsultasi-bidan/{consultation}/jadwal', [ConsultationScheduleController::class, 'store'])
+    ->middleware('throttle:5,1')
+    ->name('consultations.schedules.store');
 
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
@@ -42,17 +59,8 @@ Route::middleware('auth')->group(function (): void {
         ->name('consultation-availability.store');
     Route::delete('/konsultasi-bidan/slot/{consultationAvailabilitySlot}', [ConsultationAvailabilitySlotController::class, 'destroy'])
         ->name('consultation-availability.destroy');
-    Route::get('/konsultasi-bidan/buat', [ConsultationController::class, 'create'])->name('consultations.create');
-    Route::post('/konsultasi-bidan', [ConsultationController::class, 'store'])->name('consultations.store');
-    Route::get('/konsultasi-bidan', [ConsultationController::class, 'index'])->name('consultations.index');
-    Route::get('/konsultasi-bidan/{consultation}', [ConsultationController::class, 'show'])->name('consultations.show');
-    Route::post('/konsultasi-bidan/{consultation}/messages', [ConsultationMessageController::class, 'store'])
-        ->middleware('throttle:30,1')
-        ->name('consultations.messages.store');
     Route::patch('/konsultasi-bidan/{consultation}/status', [ConsultationController::class, 'respond'])
         ->name('consultations.respond');
-    Route::post('/konsultasi-bidan/{consultation}/jadwal', [ConsultationScheduleController::class, 'store'])
-        ->name('consultations.schedules.store');
     Route::patch('/konsultasi-jadwal/{consultationSchedule}/respons', [ConsultationScheduleController::class, 'respond'])
         ->name('consultation-schedules.respond');
 
@@ -66,30 +74,37 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/profil-bidan', [BidanProfileController::class, 'edit'])->name('bidan-profile.edit');
     Route::put('/profil-bidan', [BidanProfileController::class, 'update'])->name('bidan-profile.update');
 
-    Route::get('/pemantauan', [MonitoringController::class, 'index'])->name('monitoring.index');
-    Route::get('/pemantauan/imunisasi', [MonitoringController::class, 'immunizations'])->name('monitoring.immunizations');
-    Route::get('/jadwal-imunisasi', [ImmunizationTimelineController::class, 'index'])->name('immunization-timelines.index');
-    Route::get('/balita/{balita}/jadwal-imunisasi', [ImmunizationTimelineController::class, 'child'])->name('immunization-timelines.child');
-    Route::get('/ibu-hamils/{ibuHamil}/jadwal-imunisasi', [ImmunizationTimelineController::class, 'mother'])->name('immunization-timelines.mother');
-    Route::post('/ibu-hamils/{ibu_hamil}/skrining-tetanus', [MaternalTetanusStatusController::class, 'store'])->name('maternal-tetanus-statuses.store');
-    Route::get('/pengingat', [ReminderController::class, 'index'])->name('reminders.index');
-    Route::post('/pengingat/balita/{immunization}/sudah-diberikan', [ImmunizationController::class, 'markGiven'])->name('immunizations.mark-given');
-    Route::post('/pengingat/ibu/{ibu_immunization}/sudah-diberikan', [IbuImmunizationController::class, 'markGiven'])->name('ibu-immunizations.mark-given');
+    Route::post('/ibu-hamils/{ibu_hamil}/skrining-tetanus', [MaternalTetanusStatusController::class, 'store'])
+        ->name('maternal-tetanus-statuses.store');
+    Route::post('/pengingat/balita/{immunization}/sudah-diberikan', [ImmunizationController::class, 'markGiven'])
+        ->name('immunizations.mark-given');
+    Route::post('/pengingat/ibu/{ibu_immunization}/sudah-diberikan', [IbuImmunizationController::class, 'markGiven'])
+        ->name('ibu-immunizations.mark-given');
 
-    Route::resource('balita', BalitaController::class)->parameters([
-        'balita' => 'balita',
-    ]);
-
-    Route::resource('bidans', BidanController::class);
-    Route::resource('growth-records', GrowthRecordController::class);
-    Route::resource('immunizations', ImmunizationController::class);
-    Route::resource('ibu-hamils', IbuHamilController::class)->parameters([
-        'ibu-hamils' => 'ibu_hamil',
-    ]);
-    Route::resource('ibu-growth-records', IbuGrowthRecordController::class);
-    Route::resource('ibu-immunizations', IbuImmunizationController::class);
+    Route::resource('balita', BalitaController::class)->except(['index', 'show'])
+        ->parameters(['balita' => 'balita']);
+    Route::resource('bidans', BidanController::class)->except(['index', 'show']);
+    Route::resource('growth-records', GrowthRecordController::class)->except(['index', 'show']);
+    Route::resource('immunizations', ImmunizationController::class)->except(['index', 'show']);
+    Route::resource('ibu-hamils', IbuHamilController::class)
+        ->except(['index', 'show'])
+        ->parameters(['ibu-hamils' => 'ibu_hamil']);
+    Route::resource('ibu-growth-records', IbuGrowthRecordController::class)->except(['index', 'show']);
+    Route::resource('ibu-immunizations', IbuImmunizationController::class)->except(['index', 'show']);
     Route::resource('immunization-schedules', ImmunizationScheduleController::class)
         ->except(['show', 'destroy']);
     Route::resource('users', UserController::class)->except(['show']);
     Route::resource('posyandus', PosyanduController::class)->except(['show']);
 });
+
+Route::resource('balita', BalitaController::class)->only(['index', 'show'])
+    ->parameters(['balita' => 'balita']);
+Route::resource('bidans', BidanController::class)->only(['index', 'show']);
+Route::resource('growth-records', GrowthRecordController::class)->only(['index', 'show']);
+Route::resource('immunizations', ImmunizationController::class)->only(['index', 'show']);
+Route::resource('ibu-hamils', IbuHamilController::class)
+    ->only(['index', 'show'])
+    ->parameters(['ibu-hamils' => 'ibu_hamil']);
+Route::resource('ibu-growth-records', IbuGrowthRecordController::class)->only(['index', 'show']);
+Route::resource('ibu-immunizations', IbuImmunizationController::class)->only(['index', 'show']);
+Route::get('/konsultasi-bidan/{consultation}', [ConsultationController::class, 'show'])->name('consultations.show');

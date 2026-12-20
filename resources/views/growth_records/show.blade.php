@@ -3,13 +3,16 @@
 @section('title', 'Detail Catatan Gizi')
 
 @section('content')
+    @php
+        $profileLabel = auth()->guest() ? 'balita terpublikasi' : $growthRecord->balita->nama_anak;
+    @endphp
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
             <a href="{{ route('growth-records.index') }}" class="text-decoration-none text-gizimoo">
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke daftar
             </a>
             <h1 class="h2 mt-3 mb-1">Detail Catatan Gizi</h1>
-            <p class="text-secondary mb-0">Pemeriksaan {{ $growthRecord->balita->nama_anak }}.</p>
+            <p class="text-secondary mb-0">Pemeriksaan {{ $profileLabel }}.</p>
         </div>
         @can('update', $growthRecord)
             <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-gizimoo">
@@ -23,6 +26,7 @@
             <section class="card page-card h-100">
                 <div class="card-body p-3 p-lg-4">
                     <h2 class="h5 mb-3">Identitas Balita</h2>
+                    @auth
                     <dl class="row mb-0">
                         <dt class="col-sm-5 py-2">Nama Anak</dt>
                         <dd class="col-sm-7 py-2">{{ $growthRecord->balita->nama_anak }}</dd>
@@ -45,6 +49,9 @@
                             @endif
                         </dd>
                     </dl>
+                    @else
+                        <p class="mb-0">Identitas pribadi disamarkan.</p>
+                    @endauth
                 </div>
             </section>
         </div>
@@ -82,8 +89,10 @@
                             <span class="badge text-bg-{{ $statusClass }}">{{ $growthRecord->status_gizi }}</span>
                         </dd>
 
-                        <dt class="col-sm-5 py-2">Catatan</dt>
-                        <dd class="col-sm-7 py-2">{{ $growthRecord->catatan ?: 'Tidak ada catatan.' }}</dd>
+                        @auth
+                            <dt class="col-sm-5 py-2">Catatan</dt>
+                            <dd class="col-sm-7 py-2">{{ $growthRecord->catatan ?: 'Tidak ada catatan.' }}</dd>
+                        @endauth
                     </dl>
                 </div>
             </section>

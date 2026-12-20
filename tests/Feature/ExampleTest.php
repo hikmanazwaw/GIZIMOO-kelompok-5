@@ -16,6 +16,12 @@ class ExampleTest extends TestCase
 
         $response->assertOk()
             ->assertSee('GIZIMOO')
+            ->assertSee('href="#home">Home</a>', false)
+            ->assertSee('href="'.route('about').'">About</a>', false)
+            ->assertSee('href="#features">Features</a>', false)
+            ->assertSee('href="#services">Services</a>', false)
+            ->assertDontSee('href="'.route('balita.index').'"', false)
+            ->assertDontSee('href="'.route('ibu-hamils.index').'"', false)
             ->assertSee('id="home"', false)
             ->assertSee('id="about"', false)
             ->assertSee('id="features"', false)

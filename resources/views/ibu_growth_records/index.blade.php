@@ -19,8 +19,8 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('ibu-growth-records.index') }}" method="GET" class="row g-2 mb-4">
                 <div class="col-md">
-                    <label class="visually-hidden" for="search">Cari nama ibu atau NIK</label>
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Cari nama ibu atau NIK">
+                    <label class="visually-hidden" for="search">@guest Cari tanggal pemeriksaan @else Cari nama ibu atau NIK @endguest</label>
+                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="@guest YYYY-MM-DD @else Cari nama ibu atau NIK @endguest">
                 </div>
                 <div class="col-sm-6 col-md-2">
                     <label class="visually-hidden" for="start_date">Dari tanggal pemeriksaan</label>
@@ -43,7 +43,7 @@
                         <option value="">Semua ibu hamil</option>
                         @foreach ($ibuHamils as $ibuHamil)
                             <option value="{{ $ibuHamil->id }}" @selected($ibuHamilId === $ibuHamil->id)>
-                                {{ $ibuHamil->nama_ibu }} — {{ $ibuHamil->nik_ibu }}
+                                @guest Profil ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} — {{ $ibuHamil->nik_ibu }} @endguest
                             </option>
                         @endforeach
                     </select>
@@ -71,15 +71,15 @@
                     <thead>
                         <tr>
                             <th>Nomor</th>
-                            <th>Nama Ibu</th>
-                            <th>NIK Ibu</th>
+                            <th>@guest Profil @else Nama Ibu @endguest</th>
+                            @auth <th>NIK Ibu</th> @endauth
                             <th>Tanggal Pemeriksaan</th>
                             <th>Usia Kehamilan</th>
                             <th>Berat Badan (kg)</th>
                             <th>LiLA (cm)</th>
                             <th>TTD</th>
                             <th>Status Gizi</th>
-                            <th>Catatan</th>
+                            @auth <th>Catatan</th> @endauth
                             <th class="text-end">Aksi</th>
                         </tr>
                     </thead>
@@ -87,8 +87,8 @@
                         @forelse ($ibuGrowthRecords as $record)
                             <tr>
                                 <td>{{ $ibuGrowthRecords->firstItem() + $loop->index }}</td>
-                                <td>{{ $record->ibuHamil->nama_ibu }}</td>
-                                <td class="text-nowrap">{{ $record->ibuHamil->nik_ibu }}</td>
+                                <td>@guest Profil ibu terpublikasi @else {{ $record->ibuHamil->nama_ibu }} @endguest</td>
+                                @auth <td class="text-nowrap">{{ $record->ibuHamil->nik_ibu }}</td> @endauth
                                 <td class="text-nowrap">{{ $record->tanggal_pemeriksaan->format('d-m-Y') }}</td>
                                 <td>{{ $record->usia_kehamilan ?? '-' }}</td>
                                 <td>{{ number_format((float) $record->berat_badan, 2, ',', '.') }}</td>
@@ -103,14 +103,14 @@
                                         <span class="badge bg-danger">{{ $record->status_gizi }}</span>
                                     @endif
                                 </td>
-                                <td class="text-secondary" style="max-width: 240px">{{ $record->catatan ?: '-' }}</td>
+                                @auth <td class="text-secondary" style="max-width: 240px">{{ $record->catatan ?: '-' }}</td> @endauth
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
-                                        <a href="{{ route('ibu-growth-records.show', $record) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan gizi {{ $record->ibuHamil->nama_ibu }}">
+                                        <a href="{{ route('ibu-growth-records.show', $record) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan gizi @guest profil ibu terpublikasi @else {{ $record->ibuHamil->nama_ibu }} @endguest">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         @can('update', $record)
-                                            <a href="{{ route('ibu-growth-records.edit', $record) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan gizi {{ $record->ibuHamil->nama_ibu }}">
+                                            <a href="{{ route('ibu-growth-records.edit', $record) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan gizi @guest profil ibu terpublikasi @else {{ $record->ibuHamil->nama_ibu }} @endguest">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
                                         @endcan
@@ -118,7 +118,7 @@
                                             <form action="{{ route('ibu-growth-records.destroy', $record) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ibu hamil ini?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan gizi {{ $record->ibuHamil->nama_ibu }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan gizi @guest profil ibu terpublikasi @else {{ $record->ibuHamil->nama_ibu }} @endguest">
                                                     <i class="bi bi-trash"></i>
                                                 </button>
                                             </form>
@@ -128,7 +128,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="11" class="text-center text-secondary py-5">Data catatan gizi ibu hamil tidak ditemukan.</td>
+                                <td colspan="@auth 11 @else 9 @endauth" class="text-center text-secondary py-5">Data catatan gizi ibu hamil tidak ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>

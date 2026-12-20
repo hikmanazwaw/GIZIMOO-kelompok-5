@@ -19,14 +19,14 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('growth-records.index') }}" method="GET" class="row g-2 align-items-end mb-4">
                 <div class="col-12 col-md">
-                    <label class="visually-hidden" for="search">Cari nama, NIK, atau tanggal pemeriksaan</label>
+                    <label class="visually-hidden" for="search">@guest Cari tanggal pemeriksaan @else Cari nama, NIK, atau tanggal pemeriksaan @endguest</label>
                     <input
                         type="search"
                         class="form-control"
                         id="search"
                         name="search"
                         value="{{ $search }}"
-                        placeholder="Cari nama anak, NIK, atau YYYY-MM-DD"
+                        placeholder="@guest YYYY-MM-DD @else Cari nama anak, NIK, atau YYYY-MM-DD @endguest"
                     >
                 </div>
                 <div class="col-8 col-md-3">
@@ -61,13 +61,13 @@
                     <thead>
                         <tr>
                             <th scope="col">No.</th>
-                            <th scope="col">Nama Anak</th>
-                            <th scope="col">NIK</th>
+                            <th scope="col">@guest Profil @else Nama Anak @endguest</th>
+                            @auth <th scope="col">NIK</th> @endauth
                             <th scope="col">Tanggal Pemeriksaan</th>
                             <th scope="col">Berat Badan</th>
                             <th scope="col">Tinggi Badan</th>
                             <th scope="col">Status Gizi</th>
-                            <th scope="col">Catatan</th>
+                            @auth <th scope="col">Catatan</th> @endauth
                             <th scope="col" class="text-end">Aksi</th>
                         </tr>
                     </thead>
@@ -75,8 +75,8 @@
                         @forelse ($growthRecords as $growthRecord)
                             <tr>
                                 <td>{{ $growthRecords->firstItem() + $loop->index }}</td>
-                                <td>{{ $growthRecord->balita->nama_anak }}</td>
-                                <td class="text-nowrap">{{ $growthRecord->balita->nik_anak }}</td>
+                                <td>@guest Profil balita terpublikasi @else {{ $growthRecord->balita->nama_anak }} @endguest</td>
+                                @auth <td class="text-nowrap">{{ $growthRecord->balita->nik_anak }}</td> @endauth
                                 <td class="text-nowrap">{{ $growthRecord->tanggal_pemeriksaan->format('d-m-Y') }}</td>
                                 <td>{{ $growthRecord->berat_badan }} kg</td>
                                 <td>{{ $growthRecord->tinggi_badan }} cm</td>
@@ -92,14 +92,14 @@
                                     @endphp
                                     <span class="badge text-bg-{{ $statusClass }}">{{ $growthRecord->status_gizi }}</span>
                                 </td>
-                                <td class="text-secondary" style="max-width: 240px">{{ $growthRecord->catatan ?: '-' }}</td>
+                                @auth <td class="text-secondary" style="max-width: 240px">{{ $growthRecord->catatan ?: '-' }}</td> @endauth
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
-                                        <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan {{ $growthRecord->balita->nama_anak }}">
+                                        <a href="{{ route('growth-records.show', $growthRecord) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat catatan @guest profil balita terpublikasi @else {{ $growthRecord->balita->nama_anak }} @endguest">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         @can('update', $growthRecord)
-                                            <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan {{ $growthRecord->balita->nama_anak }}">
+                                            <a href="{{ route('growth-records.edit', $growthRecord) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah catatan @guest profil balita terpublikasi @else {{ $growthRecord->balita->nama_anak }} @endguest">
                                                 <i class="bi bi-pencil"></i>
                                             </a>
                                         @endcan
@@ -107,7 +107,7 @@
                                             <form action="{{ route('growth-records.destroy', $growthRecord) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus catatan gizi ini?')">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan {{ $growthRecord->balita->nama_anak }}">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" aria-label="Hapus catatan @guest profil balita terpublikasi @else {{ $growthRecord->balita->nama_anak }} @endguest">
                                                     <i class="bi bi-trash"></i>
                                                 </button>
                                             </form>
@@ -117,7 +117,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center text-secondary py-5">
+                                <td colspan="@auth 9 @else 7 @endauth" class="text-center text-secondary py-5">
                                     {{ $search !== '' ? 'Catatan gizi tidak ditemukan.' : 'Belum ada catatan gizi.' }}
                                 </td>
                             </tr>

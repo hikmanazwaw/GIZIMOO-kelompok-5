@@ -90,6 +90,13 @@
     </div>
 
     @if (auth()->user()->isAdmin())
+        <div class="form-check mb-4">
+            <input type="hidden" name="is_public" value="0">
+            <input class="form-check-input" type="checkbox" id="is_public" name="is_public" value="1" @checked(old('is_public', $balita?->is_public))>
+            <label class="form-check-label" for="is_public">Publikasikan pemantauan secara anonim</label>
+            <div class="form-text">Aktifkan hanya setelah persetujuan keluarga. NIK dan identitas langsung tidak ditampilkan kepada pengunjung.</div>
+            @error('is_public') <div class="text-danger small">{{ $message }}</div> @enderror
+        </div>
         <div class="mb-4">
             <label for="posyandu_id" class="form-label">Posyandu cakupan</label>
             <select id="posyandu_id" name="posyandu_id" class="form-select @error('posyandu_id') is-invalid @enderror">
