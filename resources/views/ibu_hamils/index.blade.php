@@ -15,7 +15,7 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('ibu-hamils.index') }}" method="GET" class="row g-2 mb-4">
                 <div class="col-md-4">
-                    <input type="search" class="form-control" name="search" value="{{ $search }}" placeholder="@guest Cari nomor profil @else Cari nama ibu atau NIK @endguest">
+                    <input type="search" class="form-control" name="search" value="{{ $search }}" placeholder="@guest Cari nama ibu @else Cari nama ibu atau NIK @endguest">
                 </div>
                 <div class="col-md-2">
                     <select class="form-select" name="status" aria-label="Filter status">
@@ -32,7 +32,7 @@
                     <select class="form-select" name="sort" aria-label="Urutkan">
                         <option value="">Terbaru</option>
                         <option value="nama_ibu" @selected($sort === 'nama_ibu')>Nama ibu</option>
-                        <option value="hpht" @selected($sort === 'hpht')>HPHT</option>
+                        <option value="usia_kehamilan" @selected($sort === 'usia_kehamilan')>Usia kehamilan terlama</option>
                         <option value="hpl" @selected($sort === 'hpl')>HPL</option>
                     </select>
                 </div>
@@ -52,11 +52,13 @@
                             @auth <th>NIK</th> @endauth
                             <th>@guest Profil @else Nama Ibu @endguest</th>
                             @auth <th>Tanggal Lahir</th><th>Usia</th><th>HPHT</th><th>HPL</th> @endauth
+                            @auth <th>BB Terakhir</th><th>Pemeriksaan Terakhir</th> @endauth
                             <th>Usia Kehamilan</th><th>Status</th><th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($ibuHamils as $ibuHamil)
+                            @php $latestRecord = $ibuHamil->ibuGrowthRecords->first(); @endphp
                             <tr>
                                 <td>{{ $ibuHamils->firstItem() + $loop->index }}</td>
                                 @auth <td class="text-nowrap">{{ $ibuHamil->nik_ibu }}</td> @endauth
@@ -74,6 +76,12 @@
                                 <td class="text-nowrap">{{ $ibuHamil->hpl->format('d-m-Y') }}</td>
                                 @endauth
                                 <td>{{ $ibuHamil->usia_kehamilan }}</td>
+                                @auth
+                                <td class="text-nowrap">
+                                    {{ $latestRecord?->berat_badan !== null ? number_format((float) $latestRecord->berat_badan, 2, ',', '.').' kg' : 'Data belum tersedia' }}
+                                </td>
+                                <td class="text-nowrap">{{ $latestRecord?->tanggal_pemeriksaan?->format('d-m-Y') ?: 'Data belum tersedia' }}</td>
+                                @endauth
                                 <td>
                                     @php
                                         $statusClass = match ($ibuHamil->status_kehamilan) {
@@ -100,7 +108,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="@auth 10 @else 5 @endauth" class="text-center text-secondary py-5">Data ibu hamil tidak ditemukan.</td></tr>
+                            <tr><td colspan="@auth 13 @else 5 @endauth" class="text-center text-secondary py-5">Data ibu hamil tidak ditemukan.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

@@ -14,9 +14,13 @@
             <h1 class="h2 mt-3 mb-1">Detail Profil Balita</h1>
             <p class="text-secondary mb-0">Informasi pemantauan {{ $profileLabel }}.</p>
         </div>
+
         <div class="d-flex flex-wrap gap-2">
             <a href="{{ route('immunization-timelines.child', $balita) }}" class="btn btn-outline-success">
                 <i class="bi bi-calendar2-heart me-1"></i> Jadwal Imunisasi
+            </a>
+            <a href="{{ route('monitoring.index') }}" class="btn btn-outline-secondary">
+                <i class="bi bi-speedometer2 me-1"></i> Pemantauan Gizi
             </a>
             @can('update', $balita)
                 <a href="{{ route('balita.edit', $balita) }}" class="btn btn-gizimoo">

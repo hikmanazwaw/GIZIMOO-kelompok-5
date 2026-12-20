@@ -36,7 +36,12 @@ class IbuHamilController extends Controller
         }
 
         $ibuHamils = IbuHamil::query()
-            ->with('posyandu')
+            ->with([
+                'posyandu',
+                'ibuGrowthRecords' => function ($query): void {
+                    $query->latest('tanggal_pemeriksaan')->latest('id');
+                },
+            ])
             ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
             ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
             ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
@@ -44,7 +49,7 @@ class IbuHamilController extends Controller
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ))
-            ->when($search !== '' && $user !== null, function (Builder $query) use ($search): void {
+            ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('nama_ibu', 'like', '%'.$search.'%')
                         ->orWhere('nik_ibu', 'like', '%'.$search.'%');
@@ -56,10 +61,11 @@ class IbuHamilController extends Controller
             ->when($kehamilanKe > 0, function (Builder $query) use ($kehamilanKe): void {
                 $query->where('kehamilan_ke', $kehamilanKe);
             })
-            ->when(in_array($sort, ['nama_ibu', 'hpht', 'hpl'], true), function (Builder $query) use ($sort): void {
-                $query->orderBy($sort);
-            }, fn (Builder $query) => $query->latest('id'))
-            ->paginate(10)
+            ->when($sort === 'nama_ibu', fn (Builder $query) => $query->orderBy('nama_ibu'))
+            ->when($sort === 'usia_kehamilan', fn (Builder $query) => $query->orderBy('hpht'))
+            ->when($sort === 'hpl', fn (Builder $query) => $query->orderBy('hpl'))
+            ->when(! in_array($sort, ['nama_ibu', 'usia_kehamilan', 'hpl'], true), fn (Builder $query) => $query->latest('id'))
+            ->paginate(7)
             ->withQueryString();
 
         return view('ibu_hamils.index', compact('ibuHamils', 'search', 'status', 'kehamilanKe', 'sort'));
@@ -108,14 +114,14 @@ class IbuHamilController extends Controller
 
         $ibuHamil->load([
             'ibuGrowthRecords' => function (HasMany $query): void {
-                $query->latest('tanggal_pemeriksaan')->latest('id');
+                $query->oldest('tanggal_pemeriksaan')->oldest('id');
             },
             'immunizations' => function (HasMany $query): void {
                 $query->latest('tanggal_pemberian')->latest('id');
             },
         ]);
 
-        $latestGrowthRecord = $ibuHamil->ibuGrowthRecords->first();
+        $latestGrowthRecord = $ibuHamil->ibuGrowthRecords->last();
         $weightChart = $this->chartPresenter->points($ibuHamil->ibuGrowthRecords, 'berat_badan');
         $heightChart = $this->chartPresenter->points($ibuHamil->ibuGrowthRecords, 'tinggi_badan');
 

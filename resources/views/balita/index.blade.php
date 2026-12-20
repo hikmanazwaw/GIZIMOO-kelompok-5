@@ -17,29 +17,41 @@
 
     <section class="card page-card">
         <div class="card-body p-3 p-lg-4">
-            @auth
             <form action="{{ route('balita.index') }}" method="GET" class="row g-2 mb-4">
-                <div class="col">
-                    <label class="visually-hidden" for="search">@guest Cari nomor profil @else Cari nama atau NIK @endguest</label>
+                <div class="col-md-5">
+                    <label class="visually-hidden" for="search">@guest Cari nama profil @else Cari nama atau NIK @endguest</label>
                     <input
                         type="search"
                         class="form-control"
                         id="search"
                         name="search"
                         value="{{ $search }}"
-                        placeholder="@guest Cari nomor profil @else Cari nama anak atau NIK @endguest"
+                        placeholder="@guest Cari nama balita @else Cari nama anak atau NIK @endguest"
                     >
                 </div>
-                <div class="col-auto">
+                <div class="col-md-2">
+                    <select class="form-select" name="gender" aria-label="Filter jenis kelamin">
+                        <option value="">Semua jenis kelamin</option>
+                        <option value="Laki-laki" @selected($gender === 'Laki-laki')>Laki-laki</option>
+                        <option value="Perempuan" @selected($gender === 'Perempuan')>Perempuan</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select class="form-select" name="sort" aria-label="Urutkan profil balita">
+                        <option value="">Terbaru</option>
+                        <option value="nama" @selected($sort === 'nama')>Nama</option>
+                        <option value="usia" @selected($sort === 'usia')>Usia termuda</option>
+                    </select>
+                </div>
+                <div class="col-md-3 d-flex gap-1">
                     <button class="btn btn-outline-success" type="submit">
                         <i class="bi bi-search me-1"></i> Cari
                     </button>
-                    @if ($search !== '')
+                    @if ($search !== '' || $gender !== '' || $sort !== '')
                         <a href="{{ route('balita.index') }}" class="btn btn-outline-secondary">Reset</a>
                     @endif
                 </div>
             </form>
-            @endauth
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
@@ -50,10 +62,11 @@
                             @endauth
                             <th scope="col">@guest Profil @else Nama Anak @endguest</th>
                             <th scope="col">Jenis Kelamin</th>
-                            @auth
                             <th scope="col">Tanggal Lahir</th>
-                            @endauth
                             <th scope="col">Usia</th>
+                            <th scope="col">Pengukuran Terakhir</th>
+                            <th scope="col">BB / TB</th>
+                            <th scope="col">Status Gizi</th>
                             @auth
                             <th scope="col">Nama Ibu</th>
                             @endauth
@@ -62,6 +75,9 @@
                     </thead>
                     <tbody>
                         @forelse ($balitas as $balita)
+                            @php
+                                $latestRecord = $balita->growthRecords->first();
+                            @endphp
                             <tr>
                                 @auth
                                 <td class="text-nowrap">{{ $balita->nik_anak }}</td>
@@ -74,10 +90,15 @@
                                     @endguest
                                 </td>
                                 <td>{{ $balita->jenis_kelamin }}</td>
-                                @auth
-                                <td class="text-nowrap">{{ $balita->tanggal_lahir->format('d-m-Y') }}</td>
-                                @endauth
+                                <td class="text-nowrap">{{ $balita->tanggal_lahir?->format('d-m-Y') ?: 'Data belum tersedia' }}</td>
                                 <td>{{ $balita->umur }}</td>
+                                <td class="text-nowrap">{{ $latestRecord?->tanggal_pemeriksaan?->format('d-m-Y') ?: 'Data belum tersedia' }}</td>
+                                <td class="text-nowrap">
+                                    {{ $latestRecord?->berat_badan !== null ? number_format((float) $latestRecord->berat_badan, 2, ',', '.').' kg' : 'Data belum tersedia' }}
+                                    /
+                                    {{ $latestRecord?->tinggi_badan !== null ? number_format((float) $latestRecord->tinggi_badan, 2, ',', '.').' cm' : 'Data belum tersedia' }}
+                                </td>
+                                <td>{{ $latestRecord?->status_gizi ?: 'Data belum tersedia' }}</td>
                                 @auth
                                 <td>{{ $balita->nama_ibu }}</td>
                                 @endauth
@@ -105,7 +126,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="@auth 7 @else 4 @endauth" class="text-center text-secondary py-5">
+                                <td colspan="@auth 11 @else 8 @endauth" class="text-center text-secondary py-5">
                                     {{ $search !== '' ? 'Data balita tidak ditemukan.' : 'Belum ada data balita.' }}
                                 </td>
                             </tr>

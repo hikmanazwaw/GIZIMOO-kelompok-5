@@ -22,6 +22,8 @@ class BalitaController extends Controller
     public function index(Request $request): View
     {
         $search = $request->string('search')->trim()->toString();
+        $gender = $request->string('gender')->toString();
+        $sort = $request->string('sort')->toString();
         $user = $request->user();
 
         if ($user !== null) {
@@ -29,7 +31,12 @@ class BalitaController extends Controller
         }
 
         $balitas = Balita::query()
-            ->with('posyandu')
+            ->with([
+                'posyandu',
+                'growthRecords' => function ($query): void {
+                    $query->latest('tanggal_pemeriksaan')->latest('id');
+                },
+            ])
             ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
             ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
             ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
@@ -37,17 +44,22 @@ class BalitaController extends Controller
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ))
-            ->when($search !== '' && $user !== null, function (Builder $query) use ($search): void {
+            ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('nama_anak', 'like', '%'.$search.'%')
                         ->orWhere('nik_anak', 'like', '%'.$search.'%');
                 });
             })
-            ->latest('id')
+            ->when(in_array($gender, ['Laki-laki', 'Perempuan'], true), function (Builder $query) use ($gender): void {
+                $query->where('jenis_kelamin', $gender);
+            })
+            ->when($sort === 'nama', fn (Builder $query) => $query->orderBy('nama_anak'))
+            ->when($sort === 'usia', fn (Builder $query) => $query->orderBy('tanggal_lahir', 'desc'))
+            ->when(! in_array($sort, ['nama', 'usia'], true), fn (Builder $query) => $query->latest('id'))
             ->paginate(10)
             ->withQueryString();
 
-        return view('balita.index', compact('balitas', 'search'));
+        return view('balita.index', compact('balitas', 'search', 'gender', 'sort'));
     }
 
     public function create(): View
@@ -83,11 +95,13 @@ class BalitaController extends Controller
         }
 
         $balita->load(['growthRecords' => function ($query): void {
-            $query->with('balita')->latest('tanggal_pemeriksaan')->latest('id');
+            $query->with('balita')->oldest('tanggal_pemeriksaan')->oldest('id');
         }, 'immunizations']);
 
-        $latestGrowthRecord = $balita->growthRecords->first();
-        $previousGrowthRecord = $balita->growthRecords->get(1);
+        $latestGrowthRecord = $balita->growthRecords->last();
+        $previousGrowthRecord = $balita->growthRecords->count() >= 2
+            ? $balita->growthRecords->get($balita->growthRecords->count() - 2)
+            : null;
         $weightChart = $this->chartPresenter->points($balita->growthRecords, 'berat_badan');
         $heightChart = $this->chartPresenter->points($balita->growthRecords, 'tinggi_badan');
         $weightChange = $latestGrowthRecord !== null && $previousGrowthRecord !== null
