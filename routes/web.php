@@ -32,6 +32,7 @@ Route::get('/login', [AuthController::class, 'create'])->name('login');
 Route::post('/login', [AuthController::class, 'store'])->name('login.store');
 
 Route::get('/pemantauan', [MonitoringController::class, 'index'])->name('monitoring.index');
+Route::get('/pemantauan/gizi', [MonitoringController::class, 'nutritionCharts'])->name('monitoring.nutrition-charts');
 Route::get('/pemantauan/imunisasi', [MonitoringController::class, 'immunizations'])->name('monitoring.immunizations');
 Route::get('/jadwal-imunisasi', [ImmunizationTimelineController::class, 'index'])->name('immunization-timelines.index');
 Route::get('/balita/{balita}/jadwal-imunisasi', [ImmunizationTimelineController::class, 'child'])->name('immunization-timelines.child');

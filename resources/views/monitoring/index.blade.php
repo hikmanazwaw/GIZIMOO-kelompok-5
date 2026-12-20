@@ -9,9 +9,14 @@
             <h1 class="h2 mb-1">Pemantauan Kesehatan Ibu dan Anak</h1>
             <p class="text-secondary mb-0">Pantau kondisi kesehatan ibu hamil dan perkembangan pertumbuhan balita melalui pencatatan Posyandu secara terstruktur dan berkala.</p>
         </div>
-        <a href="{{ route('monitoring.immunizations') }}" class="btn btn-gizimoo">
-            <i class="bi bi-shield-check me-1"></i> Riwayat Imunisasi
-        </a>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{{ route('monitoring.nutrition-charts') }}" class="btn btn-gizimoo">
+                <i class="bi bi-graph-up-arrow me-1"></i> Lihat Grafik
+            </a>
+            <a href="{{ route('monitoring.immunizations') }}" class="btn btn-outline-success">
+                <i class="bi bi-shield-check me-1"></i> Riwayat Imunisasi
+            </a>
+        </div>
     </div>
 
     <div class="alert alert-success border-0 rounded-4" role="note">
