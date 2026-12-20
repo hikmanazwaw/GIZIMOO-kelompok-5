@@ -12,6 +12,9 @@
         <div class="d-flex gap-2">
             <a href="{{ route('ibu-hamils.index') }}" class="btn btn-outline-secondary">Kembali</a>
             <a href="{{ route('monitoring.index') }}" class="btn btn-outline-secondary">Pemantauan Gizi</a>
+            <a href="{{ route('monitoring.nutrition-charts', ['category' => 'ibu', 'profile' => $ibuHamil->getKey(), 'range' => 'all']) }}" class="btn btn-gizimoo">
+                <i class="bi bi-graph-up-arrow me-1"></i> Lihat Grafik
+            </a>
             <a href="{{ route('immunization-timelines.mother', $ibuHamil) }}" class="btn btn-outline-success">
                 <i class="bi bi-calendar2-heart me-1"></i> Jadwal Imunisasi
             </a>

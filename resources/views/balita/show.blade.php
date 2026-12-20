@@ -22,6 +22,9 @@
             <a href="{{ route('monitoring.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-speedometer2 me-1"></i> Pemantauan Gizi
             </a>
+            <a href="{{ route('monitoring.nutrition-charts', ['category' => 'balita', 'profile' => $balita->getKey(), 'range' => 'all']) }}" class="btn btn-gizimoo">
+                <i class="bi bi-graph-up-arrow me-1"></i> Lihat Grafik
+            </a>
             @can('update', $balita)
                 <a href="{{ route('balita.edit', $balita) }}" class="btn btn-gizimoo">
                     <i class="bi bi-pencil me-1"></i> Ubah Profil
@@ -66,7 +69,7 @@
                     <p class="small text-secondary mb-3">Pemeriksaan {{ $latestGrowthRecord->tanggal_pemeriksaan->translatedFormat('d F Y') }}. Informasi berikut adalah hasil pencatatan, bukan diagnosis medis.</p>
                     <div class="row g-3">
                         <div class="col-6 col-lg-3"><div class="small text-secondary">Berat badan</div><div class="h5 mb-0">{{ number_format((float) $latestGrowthRecord->berat_badan, 2, ',', '.') }} kg</div></div>
-                        <div class="col-6 col-lg-3"><div class="small text-secondary">Tinggi/panjang badan</div><div class="h5 mb-0">{{ number_format((float) $latestGrowthRecord->tinggi_badan, 2, ',', '.') }} cm</div></div>
+                        <div class="col-6 col-lg-3"><div class="small text-secondary">Tinggi badan</div><div class="h5 mb-0">{{ number_format((float) $latestGrowthRecord->tinggi_badan, 2, ',', '.') }} cm</div></div>
                         <div class="col-6 col-lg-3"><div class="small text-secondary">Lingkar kepala</div><div class="h5 mb-0">{{ $latestGrowthRecord->lingkar_kepala ? number_format((float) $latestGrowthRecord->lingkar_kepala, 1, ',', '.').' cm' : 'Belum dicatat' }}</div></div>
                         <div class="col-6 col-lg-3"><div class="small text-secondary">Status yang dicatat</div><div class="h5 mb-0">{{ $latestGrowthRecord->status_gizi }}</div></div>
                     </div>
@@ -74,7 +77,7 @@
                         <p class="small text-secondary mt-3 mb-0">
                             Perubahan dari pemeriksaan sebelumnya:
                             berat {{ $weightChange >= 0 ? '+' : '' }}{{ number_format($weightChange, 2, ',', '.') }} kg,
-                            tinggi/panjang {{ $heightChange >= 0 ? '+' : '' }}{{ number_format($heightChange, 2, ',', '.') }} cm.
+                            tinggi badan {{ $heightChange >= 0 ? '+' : '' }}{{ number_format($heightChange, 2, ',', '.') }} cm.
                         </p>
                     @endif
                 </div>
@@ -91,7 +94,7 @@
                 @include('monitoring._line_chart', ['chartPoints' => $weightChart, 'chartTitle' => 'Berat badan', 'chartUnit' => 'kg'])
             </div>
             <div class="col-12 col-lg-6">
-                @include('monitoring._line_chart', ['chartPoints' => $heightChart, 'chartTitle' => 'Tinggi/panjang badan', 'chartUnit' => 'cm'])
+                @include('monitoring._line_chart', ['chartPoints' => $heightChart, 'chartTitle' => 'Tinggi badan', 'chartUnit' => 'cm'])
             </div>
         </div>
     </section>

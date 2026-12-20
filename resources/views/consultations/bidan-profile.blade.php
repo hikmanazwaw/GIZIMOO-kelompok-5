@@ -17,7 +17,14 @@
                 @csrf
                 @method('PUT')
                 <div class="d-flex align-items-center gap-3 mb-4">
-                    <img src="{{ $bidan->avatar_url }}" alt="Avatar {{ $bidan->nama_bidan }}" class="rounded-circle object-fit-cover border" width="80" height="80">
+                    <img
+                        src="{{ $bidan->avatar_url }}"
+                        alt="Avatar {{ $bidan->nama_bidan }}"
+                        class="rounded-circle object-fit-cover border"
+                        width="80"
+                        height="80"
+                        onerror="this.onerror=null;this.src='{{ asset('images/bidan-default.svg') }}';"
+                    >
                     <div>
                         <label for="foto" class="form-label">Foto profil</label>
                         <input id="foto" name="foto" type="file" accept="image/jpeg,image/png,image/webp" class="form-control @error('foto') is-invalid @enderror">

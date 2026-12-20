@@ -13,9 +13,101 @@ use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Validation\ValidationException;
 
 class MonitoringController extends Controller
 {
+    public function nutritionCharts(Request $request): View
+    {
+        $filters = $request->validate([
+            'category' => ['nullable', 'in:balita,ibu'],
+            'profile' => ['nullable', 'integer'],
+            'range' => ['nullable', 'in:all,1month,3months,6months,1year,custom'],
+            'from' => ['nullable', 'date'],
+            'to' => ['nullable', 'date', 'after_or_equal:from'],
+        ]);
+
+        $category = $filters['category'] ?? 'balita';
+        $range = $filters['range'] ?? 'all';
+        $from = $filters['from'] ?? null;
+        $to = $filters['to'] ?? null;
+
+        if ($range === 'custom' && ($from === null || $to === null)) {
+            throw ValidationException::withMessages([
+                'from' => 'Tanggal mulai dan tanggal akhir harus diisi untuk rentang khusus.',
+                'to' => 'Tanggal mulai dan tanggal akhir harus diisi untuk rentang khusus.',
+            ]);
+        }
+
+        $user = $request->user();
+        $profileId = isset($filters['profile']) ? (int) $filters['profile'] : null;
+
+        if ($category === 'balita') {
+            $profiles = $this->visibleBalitas($user)->with('posyandu')->orderBy('nama_anak')->get();
+            $selectedProfile = $this->findSelectedProfile($profiles, $profileId);
+
+            if ($selectedProfile !== null) {
+                $records = GrowthRecord::query()
+                    ->where('balita_id', $selectedProfile->getKey())
+                    ->when($range !== 'all', fn (Builder $query) => $this->applyDateRange($query, $range, $from, $to))
+                    ->orderBy('tanggal_pemeriksaan')
+                    ->orderBy('id')
+                    ->get();
+
+                $weightRecords = $records->filter(fn (GrowthRecord $record): bool => $record->berat_badan !== null)->values();
+                $heightRecords = $records->filter(fn (GrowthRecord $record): bool => $record->tinggi_badan !== null)->values();
+                $latestRecord = $records->last();
+            } else {
+                $weightRecords = collect();
+                $heightRecords = collect();
+                $latestRecord = null;
+            }
+
+            return view('monitoring.nutrition-charts', [
+                'category' => $category,
+                'range' => $range,
+                'from' => $from,
+                'to' => $to,
+                'profiles' => $profiles,
+                'selectedProfile' => $selectedProfile,
+                'weightRecords' => $weightRecords,
+                'heightRecords' => $heightRecords,
+                'latestRecord' => $latestRecord,
+            ]);
+        }
+
+        $profiles = $this->visibleIbuHamils($user)->with('posyandu')->orderBy('nama_ibu')->get();
+        $selectedProfile = $this->findSelectedProfile($profiles, $profileId);
+
+        if ($selectedProfile !== null) {
+            $records = IbuGrowthRecord::query()
+                ->where('ibu_hamil_id', $selectedProfile->getKey())
+                ->when($range !== 'all', fn (Builder $query) => $this->applyDateRange($query, $range, $from, $to))
+                ->orderBy('tanggal_pemeriksaan')
+                ->orderBy('id')
+                ->get();
+            $weightRecords = $records->filter(fn (IbuGrowthRecord $record): bool => $record->berat_badan !== null)->values();
+            $latestRecord = $records->last();
+        } else {
+            $weightRecords = collect();
+            $latestRecord = null;
+        }
+
+        return view('monitoring.nutrition-charts', [
+            'category' => $category,
+            'range' => $range,
+            'from' => $from,
+            'to' => $to,
+            'profiles' => $profiles,
+            'selectedProfile' => $selectedProfile,
+            'weightRecords' => $weightRecords,
+            'heightRecords' => collect(),
+            'latestRecord' => $latestRecord,
+        ]);
+    }
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -189,6 +281,40 @@ class MonitoringController extends Controller
             'to',
             'statuses',
         ));
+    }
+
+    private function findSelectedProfile(Collection $profiles, ?int $profileId): ?object
+    {
+        if ($profileId !== null) {
+            $profile = $profiles->first(fn (object $profile): bool => (int) $profile->getKey() === $profileId);
+
+            abort_if($profile === null, 404);
+
+            return $profile;
+        }
+
+        return $profiles->first();
+    }
+
+    private function applyDateRange(Builder $query, string $range, ?string $from, ?string $to): Builder
+    {
+        if ($range === 'custom') {
+            return $query
+                ->whereDate('tanggal_pemeriksaan', '>=', $from)
+                ->whereDate('tanggal_pemeriksaan', '<=', $to);
+        }
+
+        $months = match ($range) {
+            '1month' => 1,
+            '3months' => 3,
+            '6months' => 6,
+            '1year' => 12,
+            default => null,
+        };
+
+        return $months === null
+            ? $query
+            : $query->whereDate('tanggal_pemeriksaan', '>=', Carbon::now()->subMonths($months)->toDateString());
     }
 
     private function visibleBalitas(?User $user): Builder

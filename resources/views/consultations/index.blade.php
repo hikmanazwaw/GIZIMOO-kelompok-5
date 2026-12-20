@@ -91,7 +91,14 @@
                     <div class="col-12 col-md-6 col-xl-4">
                         <article class="card page-card h-100">
                             <div class="card-body d-flex gap-3 p-4">
-                                <img src="{{ $bidan->avatar_url }}" alt="Avatar {{ $bidan->nama_bidan }}" class="rounded-circle object-fit-cover border" width="64" height="64">
+                                <img
+                                    src="{{ $bidan->avatar_url }}"
+                                    alt="Avatar {{ $bidan->nama_bidan }}"
+                                    class="rounded-circle object-fit-cover border"
+                                    width="64"
+                                    height="64"
+                                    onerror="this.onerror=null;this.src='{{ asset('images/bidan-default.svg') }}';"
+                                >
                                 <div class="min-w-0">
                                     <h3 class="h5 mb-1">{{ $bidan->nama_bidan }}</h3>
                                     <p class="text-secondary small mb-1">{{ $bidan->tempat_praktik }}</p>

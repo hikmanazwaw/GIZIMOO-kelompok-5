@@ -308,7 +308,98 @@ class MonitoringControllerTest extends TestCase
             ->assertSeeText('Grafik Perkembangan')
             ->assertSee('polyline', false)
             ->assertSee('Berat badan', false)
-            ->assertSee('Tinggi/panjang badan', false);
+            ->assertSee('Tinggi badan', false);
+    }
+
+    public function test_nutrition_chart_page_filters_public_profiles_by_category_and_date_range(): void
+    {
+        Auth::logout();
+        $simulationPosyandu = Posyandu::query()->create([
+            'name' => 'Posyandu Simulasi',
+            'code' => Posyandu::SIMULATION_CODE,
+        ]);
+        $childOne = Balita::factory()->for($simulationPosyandu)->create([
+            'is_public' => true,
+            'nama_anak' => 'Balita Satu',
+        ]);
+        $childTwo = Balita::factory()->for($simulationPosyandu)->create([
+            'is_public' => true,
+            'nama_anak' => 'Balita Dua',
+        ]);
+        GrowthRecord::factory()->for($childOne)->create([
+            'tanggal_pemeriksaan' => today()->subDays(5)->toDateString(),
+            'berat_badan' => 8.25,
+            'tinggi_badan' => 71.50,
+        ]);
+        GrowthRecord::factory()->for($childTwo)->create([
+            'tanggal_pemeriksaan' => today()->subDays(3)->toDateString(),
+            'berat_badan' => 10.75,
+            'tinggi_badan' => 76.25,
+        ]);
+
+        $this->get(route('monitoring.nutrition-charts', [
+            'category' => 'balita',
+            'profile' => $childOne->getKey(),
+            'range' => 'custom',
+            'from' => today()->subDays(10)->toDateString(),
+            'to' => today()->toDateString(),
+        ]))
+            ->assertOk()
+            ->assertSeeText('Grafik Pemantauan Gizi')
+            ->assertSeeText('Balita Satu')
+            ->assertSeeText('8,25 kg')
+            ->assertSeeText('71,50 cm')
+            ->assertDontSeeText('10,75 kg')
+            ->assertSee('Perkembangan Berat Badan Balita', false)
+            ->assertSee('Perkembangan Tinggi Badan Balita', false);
+
+        $mother = IbuHamil::factory()->for($simulationPosyandu)->create([
+            'is_public' => true,
+            'nama_ibu' => 'Ibu Satu',
+        ]);
+        IbuGrowthRecord::factory()->for($mother)->create([
+            'tanggal_pemeriksaan' => today()->subMonth()->toDateString(),
+            'berat_badan' => 55.40,
+        ]);
+
+        $this->get(route('monitoring.nutrition-charts', [
+            'category' => 'ibu',
+            'profile' => $mother->getKey(),
+            'range' => 'all',
+        ]))
+            ->assertOk()
+            ->assertSeeText('Ibu Satu')
+            ->assertSeeText('55,40 kg')
+            ->assertSee('Perkembangan Berat Badan Ibu Hamil', false)
+            ->assertDontSee('Perkembangan Tinggi Badan Balita', false)
+            ->assertSee('href="'.htmlspecialchars(route('monitoring.nutrition-charts', ['category' => 'balita', 'range' => 'all']), ENT_QUOTES).'"', false)
+            ->assertSee('href="'.htmlspecialchars(route('monitoring.nutrition-charts', ['category' => 'ibu', 'range' => 'all']), ENT_QUOTES).'"', false);
+    }
+
+    public function test_nutrition_chart_handles_empty_measurements_and_rejects_invalid_custom_dates(): void
+    {
+        Auth::logout();
+        $balita = Balita::factory()->create([
+            'is_public' => true,
+            'nama_anak' => 'Balita Kosong',
+        ]);
+
+        $this->get(route('monitoring.nutrition-charts', [
+            'category' => 'balita',
+            'profile' => $balita->getKey(),
+            'range' => 'custom',
+            'from' => '2026-12-20',
+            'to' => '2026-12-01',
+        ]))
+            ->assertSessionHasErrors(['to']);
+
+        $this->get(route('monitoring.nutrition-charts', [
+            'category' => 'balita',
+            'profile' => $balita->getKey(),
+            'range' => 'all',
+        ]))
+            ->assertOk()
+            ->assertSeeText('Belum tersedia data pengukuran untuk profil dan rentang waktu yang dipilih.');
     }
 
     public function test_database_seeder_creates_exact_relational_demo_data_and_is_idempotent(): void
