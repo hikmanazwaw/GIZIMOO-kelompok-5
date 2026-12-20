@@ -33,7 +33,7 @@
                     <label for="status" class="form-label">Status</label>
                     <select class="form-select" id="status" name="status">
                         <option value="">Semua status</option>
-                        @foreach (['Aktif', 'Cuti', 'Nonaktif'] as $option)
+                        @foreach (auth()->check() ? ['Aktif', 'Cuti', 'Nonaktif'] : ['Aktif'] as $option)
                             <option value="{{ $option }}" @selected($status === $option)>{{ $option }}</option>
                         @endforeach
                     </select>
@@ -76,7 +76,7 @@
                             <th scope="col">Nomor</th>
                             <th scope="col">Foto/Avatar</th>
                             <th scope="col">Nama Bidan</th>
-                            <th scope="col">Nomor STR</th>
+                            @auth <th scope="col">Nomor STR</th> @endauth
                             <th scope="col">Tempat Praktik</th>
                             <th scope="col">Jadwal</th>
                             <th scope="col">Status</th>
@@ -99,7 +99,7 @@
                                     >
                                 </td>
                                 <td>{{ $bidan->nama_bidan }}</td>
-                                <td>{{ $bidan->nomor_str ?: '-' }}</td>
+                                @auth <td>{{ $bidan->nomor_str ?: '-' }}</td> @endauth
                                 <td>{{ $bidan->tempat_praktik }}</td>
                                 <td>{{ $bidan->jadwal_praktik ?: '-' }}</td>
                                 <td><span class="badge {{ $bidan->status_badge_class }}">{{ $bidan->status_aktif }}</span></td>
@@ -127,7 +127,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="8" class="text-center text-secondary py-5">Data bidan tidak ditemukan.</td>
+                                <td colspan="@auth 8 @else 7 @endauth" class="text-center text-secondary py-5">Data bidan tidak ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>

@@ -16,7 +16,7 @@ class StoreConsultationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return $this->user()?->can('create', Consultation::class) ?? false;
+        return $this->user()?->can('create', Consultation::class) ?? true;
     }
 
     /**
@@ -39,6 +39,12 @@ class StoreConsultationRequest extends FormRequest
                     ->where('status_aktif', 'Aktif')
                     ->whereNotNull('user_id')),
             ],
+            'family_name' => $this->user() === null
+                ? ['required', 'string', 'max:100']
+                : ['prohibited'],
+            'family_contact' => $this->user() === null
+                ? ['required', 'string', 'max:30', 'regex:/^[0-9+()\-\s]{6,30}$/']
+                : ['prohibited'],
             'balita_id' => ['nullable', 'integer', 'exists:balitas,id'],
             'ibu_hamil_id' => ['nullable', 'integer', 'exists:ibu_hamils,id'],
             'topic' => ['required', 'string', 'max:150'],
@@ -70,22 +76,40 @@ class StoreConsultationRequest extends FormRequest
 
                 $family = $this->user();
 
-                if (! $family instanceof User) {
-                    return;
-                }
+                if ($family instanceof User) {
+                    if (
+                        $this->filled('balita_id')
+                        && ! $family->balitas()->whereKey($this->integer('balita_id'))->exists()
+                    ) {
+                        $validator->errors()->add('balita_id', 'Balita tersebut tidak tertaut ke akun keluarga ini.');
+                    }
 
-                if (
-                    $this->filled('balita_id')
-                    && ! $family->balitas()->whereKey($this->integer('balita_id'))->exists()
-                ) {
-                    $validator->errors()->add('balita_id', 'Balita tersebut tidak tertaut ke akun keluarga ini.');
-                }
+                    if (
+                        $this->filled('ibu_hamil_id')
+                        && ! $family->ibuHamils()->whereKey($this->integer('ibu_hamil_id'))->exists()
+                    ) {
+                        $validator->errors()->add('ibu_hamil_id', 'Profil ibu tersebut tidak tertaut ke akun keluarga ini.');
+                    }
+                } else {
+                    if (
+                        $this->filled('balita_id')
+                        && ! \App\Models\Balita::query()
+                            ->where('is_public', true)
+                            ->whereKey($this->integer('balita_id'))
+                            ->exists()
+                    ) {
+                        $validator->errors()->add('balita_id', 'Profil balita ini tidak tersedia untuk pemilihan publik.');
+                    }
 
-                if (
-                    $this->filled('ibu_hamil_id')
-                    && ! $family->ibuHamils()->whereKey($this->integer('ibu_hamil_id'))->exists()
-                ) {
-                    $validator->errors()->add('ibu_hamil_id', 'Profil ibu tersebut tidak tertaut ke akun keluarga ini.');
+                    if (
+                        $this->filled('ibu_hamil_id')
+                        && ! \App\Models\IbuHamil::query()
+                            ->where('is_public', true)
+                            ->whereKey($this->integer('ibu_hamil_id'))
+                            ->exists()
+                    ) {
+                        $validator->errors()->add('ibu_hamil_id', 'Profil ibu ini tidak tersedia untuk pemilihan publik.');
+                    }
                 }
 
                 if ($this->filled('availability_slot_id')) {

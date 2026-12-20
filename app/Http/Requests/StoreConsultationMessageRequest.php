@@ -14,8 +14,21 @@ class StoreConsultationMessageRequest extends FormRequest
     {
         $consultation = $this->route('consultation');
 
-        return $consultation instanceof Consultation
-            && ($this->user()?->can('sendMessage', $consultation) ?? false);
+        if (! $consultation instanceof Consultation) {
+            return false;
+        }
+
+        if ($this->user() !== null) {
+            return $this->user()->can('sendMessage', $consultation);
+        }
+
+        return $consultation->status !== Consultation::STATUS_COMPLETED
+            && $consultation->status !== Consultation::STATUS_DECLINED
+            && in_array(
+                (int) $consultation->getKey(),
+                array_map('intval', $this->session()->get(Consultation::VISITOR_SESSION_KEY, [])),
+                true,
+            );
     }
 
     /**

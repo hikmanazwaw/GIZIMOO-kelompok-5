@@ -195,11 +195,8 @@
                     Jelajahi layanan dan sistem informasi yang mendukung pengelolaan serta pemantauan kesehatan ibu dan anak di Posyandu.
                 </p>
                 <div class="d-flex flex-wrap justify-content-center gap-2">
-                    <a class="btn btn-gizimoo" href="{{ url('/#services') }}">
+                    <a class="btn btn-gizimoo" href="{{ route('services') }}">
                         Lihat Layanan <i class="bi bi-arrow-right ms-1" aria-hidden="true"></i>
-                    </a>
-                    <a class="btn btn-outline-success rounded-pill px-4 py-2 fw-semibold" href="{{ Route::has('login') ? route('login') : url('/login') }}">
-                        Login
                     </a>
                 </div>
             </div>

@@ -3,6 +3,9 @@
 @section('title', 'Jadwal Imunisasi Balita')
 
 @section('content')
+    @php
+        $profileLabel = auth()->guest() ? 'balita terpublikasi' : $balita->nama_anak;
+    @endphp
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
         <div>
             <a href="{{ route('immunization-timelines.index') }}" class="text-decoration-none text-gizimoo">
@@ -11,19 +14,23 @@
             <h1 class="h2 mt-3 mb-1">Imunisasi Balita</h1>
             <p class="text-secondary mb-0">Jadwal acuan berdasarkan usia dan riwayat yang tercatat. Riwayat yang belum cocok perlu diverifikasi.</p>
         </div>
-        <a href="{{ route('balita.show', $balita) }}" class="btn btn-outline-secondary">Profil Balita</a>
+        <a href="{{ route('balita.show', $balita) }}" class="btn btn-outline-secondary">Profil {{ $profileLabel }}</a>
     </div>
 
     <section class="card page-card mb-4">
         <div class="card-body p-3 p-lg-4">
             <h2 class="h5 mb-3">Identitas Balita</h2>
             <div class="row g-3">
-                <div class="col-6 col-lg-3"><div class="small text-secondary">Nama</div><div class="fw-semibold">{{ $balita->nama_anak }}</div></div>
-                <div class="col-6 col-lg-3"><div class="small text-secondary">NIK</div><div class="fw-semibold">{{ $balita->nik_anak }}</div></div>
-                <div class="col-6 col-lg-3"><div class="small text-secondary">Tanggal lahir</div><div class="fw-semibold">{{ $balita->tanggal_lahir->translatedFormat('d F Y') }}</div></div>
+                <div class="col-6 col-lg-3"><div class="small text-secondary">@guest Profil @else Nama @endguest</div><div class="fw-semibold">{{ $profileLabel }}</div></div>
+                @auth
+                    <div class="col-6 col-lg-3"><div class="small text-secondary">NIK</div><div class="fw-semibold">{{ $balita->nik_anak }}</div></div>
+                    <div class="col-6 col-lg-3"><div class="small text-secondary">Tanggal lahir</div><div class="fw-semibold">{{ $balita->tanggal_lahir->translatedFormat('d F Y') }}</div></div>
+                @endauth
                 <div class="col-6 col-lg-3"><div class="small text-secondary">Usia</div><div class="fw-semibold">{{ $balita->umur }}</div></div>
+                @auth
                 <div class="col-6 col-lg-3"><div class="small text-secondary">Jenis kelamin</div><div class="fw-semibold">{{ $balita->jenis_kelamin }}</div></div>
                 <div class="col-6 col-lg-3"><div class="small text-secondary">Posyandu</div><div class="fw-semibold">{{ $balita->posyandu?->name ?? 'Belum ditentukan' }}</div></div>
+                @endauth
             </div>
         </div>
     </section>
@@ -111,7 +118,7 @@
                                         @endif
                                     </td>
                                     <td><span class="badge text-bg-{{ $badgeClass }}">{{ $item->status }}</span></td>
-                                    <td>{{ $item->record?->lokasi_pemberian ?? $item->schedule->condition_note ?? 'Belum dicatat' }}</td>
+                                    <td>@auth {{ $item->record?->lokasi_pemberian ?? $item->schedule->condition_note ?? 'Belum dicatat' }} @else — @endauth</td>
                                     <td class="text-end pe-3 text-nowrap">
                                         @if ($item->record)
                                             <a href="{{ route('immunizations.show', $item->record) }}" class="btn btn-sm btn-outline-secondary">Detail</a>
@@ -141,7 +148,7 @@
                 <h2 class="h4 mb-1" id="child-history-title">Riwayat Imunisasi</h2>
                 <p class="text-secondary mb-0">Seluruh catatan tersimpan, termasuk catatan lama yang belum ditautkan ke konfigurasi jadwal.</p>
             </div>
-            <a href="{{ route('immunizations.index', ['search' => $balita->nama_anak]) }}" class="btn btn-outline-secondary">Semua Riwayat</a>
+            <a href="{{ route('immunizations.index', auth()->guest() ? [] : ['search' => $balita->nama_anak]) }}" class="btn btn-outline-secondary">Semua Riwayat</a>
         </div>
         <div class="card page-card">
             <div class="card-body p-0">
@@ -163,7 +170,7 @@
                                     <td class="ps-3">{{ $record->nama_imunisasi }}</td>
                                     <td>{{ $record->dosis ?: '-' }}</td>
                                     <td>{{ $record->tanggal_pemberian?->translatedFormat('d F Y') ?? '-' }}</td>
-                                    <td>{{ $record->lokasi_pemberian ?: '-' }}</td>
+                                    <td>@auth {{ $record->lokasi_pemberian ?: '-' }} @else — @endauth</td>
                                     <td>
                                         @php
                                             $recordBadge = match ($record->status) {

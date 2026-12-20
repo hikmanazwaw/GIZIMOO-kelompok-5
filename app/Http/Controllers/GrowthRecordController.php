@@ -15,7 +15,7 @@ class GrowthRecordController extends Controller
 {
     public function __construct()
     {
-        $this->authorizeResource(GrowthRecord::class, 'growth_record');
+        $this->authorizeResource(GrowthRecord::class, 'growth_record', ['except' => ['index', 'show']]);
     }
 
     public function index(Request $request): View
@@ -31,10 +31,16 @@ class GrowthRecordController extends Controller
         $statuses = GrowthRecord::STATUS_OPTIONS;
         $user = $request->user();
 
+        if ($user !== null) {
+            $this->authorize('viewAny', GrowthRecord::class);
+        }
+
         $growthRecords = GrowthRecord::query()
             ->with('balita')
             ->whereHas('balita', function (Builder $query) use ($user): void {
-                if ($user->isKader()) {
+                if ($user === null) {
+                    $query->where('is_public', true);
+                } elseif ($user->isKader()) {
                     $query->where('posyandu_id', $user->posyandu_id);
 
                     if ($user->posyandu_id === null) {
@@ -47,12 +53,16 @@ class GrowthRecordController extends Controller
                     );
                 }
             })
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
-                        $balitaQuery->where('nama_anak', 'like', '%'.$search.'%')
-                            ->orWhere('nik_anak', 'like', '%'.$search.'%');
-                    })->orWhereDate('tanggal_pemeriksaan', $search);
+            ->when($search !== '', function (Builder $query) use ($search, $user): void {
+                $query->where(function (Builder $query) use ($search, $user): void {
+                    if ($user !== null) {
+                        $query->whereHas('balita', function (Builder $balitaQuery) use ($search): void {
+                            $balitaQuery->where('nama_anak', 'like', '%'.$search.'%')
+                                ->orWhere('nik_anak', 'like', '%'.$search.'%');
+                        })->orWhereDate('tanggal_pemeriksaan', $search);
+                    } else {
+                        $query->whereDate('tanggal_pemeriksaan', $search);
+                    }
                 });
             })
             ->when(in_array($status, $statuses, true), function (Builder $query) use ($status): void {
@@ -89,9 +99,15 @@ class GrowthRecordController extends Controller
             ->with('success', 'Catatan gizi berhasil ditambahkan.');
     }
 
-    public function show(GrowthRecord $growthRecord): View
+    public function show(Request $request, GrowthRecord $growthRecord): View
     {
         $growthRecord->load('balita');
+
+        if ($request->user() === null) {
+            abort_unless($growthRecord->balita?->is_public, 404);
+        } else {
+            $this->authorize('view', $growthRecord);
+        }
 
         return view('growth_records.show', compact('growthRecord'));
     }
@@ -142,9 +158,10 @@ class GrowthRecordController extends Controller
         $user = $request->user();
 
         return Balita::query()
-            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
-            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+            ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
+            ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user?->isKeluarga(), fn (Builder $query) => $query->whereHas(
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ));

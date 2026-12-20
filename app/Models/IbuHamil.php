@@ -31,6 +31,7 @@ class IbuHamil extends Model
         'status_kehamilan',
         'catatan',
         'posyandu_id',
+        'is_public',
     ];
 
     protected function casts(): array
@@ -42,6 +43,7 @@ class IbuHamil extends Model
             'kehamilan_ke' => 'integer',
             'berat_badan_awal' => 'decimal:2',
             'tinggi_badan' => 'decimal:2',
+            'is_public' => 'boolean',
         ];
     }
 

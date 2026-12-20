@@ -30,6 +30,7 @@ class StoreBalitaRequest extends FormRequest
             ],
             'nama_ibu' => ['required', 'string', 'max:100'],
             'posyandu_id' => ['nullable', 'exists:posyandus,id'],
+            'is_public' => $this->user()?->isAdmin() ? ['sometimes', 'boolean'] : ['prohibited'],
         ];
     }
 

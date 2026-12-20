@@ -3,6 +3,9 @@
 @section('title', 'Imunisasi Ibu Hamil')
 
 @section('content')
+    @php
+        $profileLabel = auth()->guest() ? 'ibu terpublikasi' : $ibuHamil->nama_ibu;
+    @endphp
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
         <div>
             <a href="{{ route('immunization-timelines.index') }}" class="text-decoration-none text-gizimoo">
@@ -11,26 +14,31 @@
             <h1 class="h2 mt-3 mb-1">Imunisasi Ibu Hamil</h1>
             <p class="text-secondary mb-0">Riwayat dan hasil skrining tetanus. Jadwal tindak lanjut tidak dibuat otomatis.</p>
         </div>
-        <a href="{{ route('ibu-hamils.show', $ibuHamil) }}" class="btn btn-outline-secondary">Profil Ibu</a>
+        <a href="{{ route('ibu-hamils.show', $ibuHamil) }}" class="btn btn-outline-secondary">{{ $profileLabel }}</a>
     </div>
 
     <section class="card page-card mb-4">
         <div class="card-body p-3 p-lg-4">
             <h2 class="h5 mb-3">Identitas Ibu</h2>
             <div class="row g-3">
-                <div class="col-6 col-lg-3"><div class="small text-secondary">Nama</div><div class="fw-semibold">{{ $ibuHamil->nama_ibu }}</div></div>
-                <div class="col-6 col-lg-3"><div class="small text-secondary">NIK</div><div class="fw-semibold">{{ $ibuHamil->nik_ibu }}</div></div>
-                <div class="col-6 col-lg-3"><div class="small text-secondary">Tanggal lahir</div><div class="fw-semibold">{{ $ibuHamil->tanggal_lahir->translatedFormat('d F Y') }}</div></div>
+                <div class="col-6 col-lg-3"><div class="small text-secondary">@guest Profil @else Nama @endguest</div><div class="fw-semibold">{{ $profileLabel }}</div></div>
+                @auth
+                    <div class="col-6 col-lg-3"><div class="small text-secondary">NIK</div><div class="fw-semibold">{{ $ibuHamil->nik_ibu }}</div></div>
+                    <div class="col-6 col-lg-3"><div class="small text-secondary">Tanggal lahir</div><div class="fw-semibold">{{ $ibuHamil->tanggal_lahir->translatedFormat('d F Y') }}</div></div>
+                @endauth
                 <div class="col-6 col-lg-3"><div class="small text-secondary">Status kehamilan</div><div class="fw-semibold">{{ $ibuHamil->status_kehamilan }}</div></div>
                 @if ($ibuHamil->status_kehamilan === 'Hamil')
                     <div class="col-6 col-lg-3"><div class="small text-secondary">Usia kehamilan</div><div class="fw-semibold">{{ $ibuHamil->usia_kehamilan ?? 'Belum dicatat' }}</div></div>
-                    <div class="col-6 col-lg-3"><div class="small text-secondary">Perkiraan persalinan</div><div class="fw-semibold">{{ $ibuHamil->hpl_indonesia ?? 'Belum dicatat' }}</div></div>
+                    @auth <div class="col-6 col-lg-3"><div class="small text-secondary">Perkiraan persalinan</div><div class="fw-semibold">{{ $ibuHamil->hpl_indonesia ?? 'Belum dicatat' }}</div></div> @endauth
                 @endif
+                @auth
                 <div class="col-6 col-lg-3"><div class="small text-secondary">Posyandu</div><div class="fw-semibold">{{ $ibuHamil->posyandu?->name ?? 'Belum ditentukan' }}</div></div>
+                @endauth
             </div>
         </div>
     </section>
 
+    @auth
     <section class="card page-card mb-4">
         <div class="card-body p-3 p-lg-4">
             <div class="d-flex flex-column flex-sm-row justify-content-between gap-3">
@@ -64,6 +72,7 @@
             @endif
         </div>
     </section>
+    @endauth
 
     @can('create', [App\Models\MaternalTetanusStatus::class, $ibuHamil])
         <section class="card page-card mb-5">
@@ -126,6 +135,7 @@
         </section>
     @endcan
 
+    @auth
     <section class="mb-5" aria-labelledby="maternal-assessment-history">
         <h2 class="h4 mb-3" id="maternal-assessment-history">Riwayat Skrining Td/Tetanus</h2>
         <div class="card page-card">
@@ -154,6 +164,7 @@
             </div>
         </div>
     </section>
+    @endauth
 
     <section class="mb-5" aria-labelledby="maternal-tetanus-dose-history">
         <h2 class="h4 mb-3" id="maternal-tetanus-dose-history">Riwayat Dosis Td/Tetanus</h2>
@@ -171,7 +182,7 @@
                                     <td>{{ $item->record->dosis ?: '-' }}</td>
                                     <td>{{ $item->record->tanggal_pemberian?->translatedFormat('d F Y') ?? 'Tanggal belum dicatat' }}</td>
                                     <td>{{ $item->interval_days !== null ? $item->interval_days.' hari' : '-' }}</td>
-                                    <td>{{ $item->record->lokasi_pemberian ?: '-' }}</td>
+                                    <td>@auth {{ $item->record->lokasi_pemberian ?: '-' }} @else — @endauth</td>
                                 </tr>
                             @empty
                                 <tr><td colspan="5" class="text-center text-secondary py-4">Belum ada riwayat dosis Td/tetanus dalam catatan imunisasi.</td></tr>
@@ -217,7 +228,7 @@
                                     <td>{{ $record->tanggal_pemberian?->translatedFormat('d F Y') ?? '-' }}</td>
                                     <td>{{ $record->tanggal_imunisasi_berikutnya?->translatedFormat('d F Y') ?? '-' }}</td>
                                     <td><span class="badge text-bg-{{ $badgeClass }}">{{ $record->status }}</span></td>
-                                    <td>{{ $record->lokasi_pemberian ?: '-' }}</td>
+                                    <td>@auth {{ $record->lokasi_pemberian ?: '-' }} @else — @endauth</td>
                                     <td class="text-end pe-3"><a href="{{ route('ibu-immunizations.show', $record) }}" class="btn btn-sm btn-outline-secondary">Detail</a></td>
                                 </tr>
                             @empty

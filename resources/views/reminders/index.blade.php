@@ -9,6 +9,7 @@
             <h1 class="h2 mb-1">Pengingat Imunisasi</h1>
             <p class="text-secondary mb-0">Pantau jadwal, status pemberian, dan riwayat kesehatan ibu serta anak.</p>
         </div>
+        @auth
         @if (auth()->user()->isAdmin() || auth()->user()->isKader())
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('immunizations.create') }}" class="btn btn-gizimoo">
@@ -19,6 +20,7 @@
                 </a>
             </div>
         @endif
+        @endauth
     </div>
 
     <section class="row g-3 mb-4" aria-label="Ringkasan jadwal imunisasi">
@@ -100,8 +102,8 @@
             <form action="{{ route('reminders.index') }}" method="GET" class="row g-2 align-items-end mb-4">
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <div class="col-12 col-lg">
-                    <label for="search" class="form-label">Cari nama, NIK, atau imunisasi</label>
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Contoh: BCG atau nama peserta">
+                    <label for="search" class="form-label">@guest Cari imunisasi @else Cari nama, NIK, atau imunisasi @endguest</label>
+                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="@guest Contoh: BCG @else Contoh: BCG atau nama peserta @endguest">
                 </div>
                 <div class="col-6 col-md-3 col-lg-2">
                     <label for="status" class="form-label">Status</label>
@@ -156,11 +158,16 @@
                             <tr>
                                 <td class="text-nowrap">
                                     <div class="fw-semibold">{{ $reminder->nama_peserta }}</div>
-                                    <div class="small text-secondary">{{ $reminder->category_label }} · NIK {{ $reminder->nik }}</div>
+                                    <div class="small text-secondary">
+                                        {{ $reminder->category_label }}
+                                        @auth · NIK {{ $reminder->nik }} @endauth
+                                    </div>
                                 </td>
                                 <td class="text-nowrap">
                                     <div>{{ $reminder->umur }}</div>
-                                    <div class="small text-secondary">Lahir {{ $reminder->tanggal_lahir_tampil }}</div>
+                                    @auth
+                                        <div class="small text-secondary">Lahir {{ $reminder->tanggal_lahir_tampil }}</div>
+                                    @endauth
                                     @if ($reminder->kategori === 'ibu')
                                         <div class="small text-secondary">
                                             {{ $reminder->status_kehamilan }}
@@ -190,7 +197,8 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if (auth()->user()->isAdmin() || auth()->user()->isKader())
+                                    @auth
+                                        @if (auth()->user()->isAdmin() || auth()->user()->isKader())
                                         <div class="d-flex justify-content-end flex-wrap gap-1">
                                             <a href="{{ $reminder->edit_url }}" class="btn btn-sm btn-outline-secondary" aria-label="Edit jadwal {{ $reminder->jenis }}">
                                                 <i class="bi bi-pencil" aria-hidden="true"></i>
@@ -211,7 +219,8 @@
                                                 </button>
                                             </form>
                                         </div>
-                                    @endif
+                                        @endif
+                                    @endauth
                                 </td>
                             </tr>
                         @empty

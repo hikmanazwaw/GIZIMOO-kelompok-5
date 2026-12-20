@@ -6,7 +6,7 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <h1 class="h2 mb-1">Profil Balita</h1>
-            <p class="text-secondary mb-0">Kelola data dan pantau usia balita.</p>
+            <p class="text-secondary mb-0">@guest Lihat profil yang telah disetujui untuk pemantauan publik. @else Kelola data dan pantau usia balita. @endguest</p>
         </div>
         @can('create', App\Models\Balita::class)
             <a href="{{ route('balita.create') }}" class="btn btn-gizimoo">
@@ -17,16 +17,17 @@
 
     <section class="card page-card">
         <div class="card-body p-3 p-lg-4">
+            @auth
             <form action="{{ route('balita.index') }}" method="GET" class="row g-2 mb-4">
                 <div class="col">
-                    <label class="visually-hidden" for="search">Cari nama atau NIK</label>
+                    <label class="visually-hidden" for="search">@guest Cari nomor profil @else Cari nama atau NIK @endguest</label>
                     <input
                         type="search"
                         class="form-control"
                         id="search"
                         name="search"
                         value="{{ $search }}"
-                        placeholder="Cari nama anak atau NIK"
+                        placeholder="@guest Cari nomor profil @else Cari nama anak atau NIK @endguest"
                     >
                 </div>
                 <div class="col-auto">
@@ -38,32 +39,45 @@
                     @endif
                 </div>
             </form>
+            @endauth
 
             <div class="table-responsive">
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
+                            @auth
                             <th scope="col">NIK Anak</th>
-                            <th scope="col">Nama Anak</th>
+                            @endauth
+                            <th scope="col">@guest Profil @else Nama Anak @endguest</th>
                             <th scope="col">Jenis Kelamin</th>
+                            @auth
                             <th scope="col">Tanggal Lahir</th>
+                            @endauth
                             <th scope="col">Usia</th>
+                            @auth
                             <th scope="col">Nama Ibu</th>
+                            @endauth
                             <th scope="col" class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($balitas as $balita)
                             <tr>
+                                @auth
                                 <td class="text-nowrap">{{ $balita->nik_anak }}</td>
-                                <td>{{ $balita->nama_anak }}</td>
+                                @endauth
+                                <td>@guest Profil balita terpublikasi @else {{ $balita->nama_anak }} @endguest</td>
                                 <td>{{ $balita->jenis_kelamin }}</td>
+                                @auth
                                 <td class="text-nowrap">{{ $balita->tanggal_lahir->format('d-m-Y') }}</td>
+                                @endauth
                                 <td>{{ $balita->umur }}</td>
+                                @auth
                                 <td>{{ $balita->nama_ibu }}</td>
+                                @endauth
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
-                                        <a href="{{ route('balita.show', $balita) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat {{ $balita->nama_anak }}">
+                                        <a href="{{ route('balita.show', $balita) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat @guest profil balita terpublikasi @else {{ $balita->nama_anak }} @endguest">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                         @can('update', $balita)
@@ -85,7 +99,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="7" class="text-center text-secondary py-5">
+                                <td colspan="@auth 7 @else 4 @endauth" class="text-center text-secondary py-5">
                                     {{ $search !== '' ? 'Data balita tidak ditemukan.' : 'Belum ada data balita.' }}
                                 </td>
                             </tr>

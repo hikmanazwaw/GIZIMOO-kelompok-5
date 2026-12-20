@@ -19,8 +19,8 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('ibu-immunizations.index') }}" method="GET" class="row g-2 mb-4">
                 <div class="col-md">
-                    <label class="visually-hidden" for="search">Cari nama ibu, NIK, atau nama imunisasi</label>
-                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="Cari nama ibu, NIK, atau imunisasi">
+                    <label class="visually-hidden" for="search">@guest Cari imunisasi @else Cari nama ibu, NIK, atau nama imunisasi @endguest</label>
+                    <input type="search" class="form-control" id="search" name="search" value="{{ $search }}" placeholder="@guest Cari imunisasi @else Cari nama ibu, NIK, atau imunisasi @endguest">
                 </div>
                 <div class="col-sm-6 col-md-auto">
                     <select class="form-select" name="status" aria-label="Filter status">
@@ -43,7 +43,7 @@
                         <option value="">Semua ibu hamil</option>
                         @foreach ($ibuHamils as $ibuHamil)
                             <option value="{{ $ibuHamil->id }}" @selected($ibuHamilId === $ibuHamil->id)>
-                                {{ $ibuHamil->nama_ibu }} — {{ $ibuHamil->nik_ibu }}
+                                @guest Profil ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} — {{ $ibuHamil->nik_ibu }} @endguest
                             </option>
                         @endforeach
                     </select>
@@ -69,8 +69,8 @@
                     <thead>
                         <tr>
                             <th>Nomor</th>
-                            <th>Nama Ibu</th>
-                            <th>NIK Ibu</th>
+                            <th>@guest Profil @else Nama Ibu @endguest</th>
+                            @auth <th>NIK Ibu</th> @endauth
                             <th>Nama Imunisasi</th>
                             <th>Jenis Imunisasi</th>
                             <th>Tanggal Pemberian</th>
@@ -84,8 +84,8 @@
                         @forelse ($ibuImmunizations as $ibuImmunization)
                             <tr>
                                 <td>{{ $ibuImmunizations->firstItem() + $loop->index }}</td>
-                                <td>{{ $ibuImmunization->ibuHamil->nama_ibu }}</td>
-                                <td class="text-nowrap">{{ $ibuImmunization->ibuHamil->nik_ibu }}</td>
+                                <td>@guest Profil ibu terpublikasi @else {{ $ibuImmunization->ibuHamil->nama_ibu }} @endguest</td>
+                                @auth <td class="text-nowrap">{{ $ibuImmunization->ibuHamil->nik_ibu }}</td> @endauth
                                 <td>{{ $ibuImmunization->nama_imunisasi }}</td>
                                 <td>{{ $ibuImmunization->jenis_imunisasi }}</td>
                                 <td class="text-nowrap">{{ $ibuImmunization->tanggal_pemberian?->format('d-m-Y') ?? '-' }}</td>
@@ -124,7 +124,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="text-center text-secondary py-5">Data imunisasi ibu hamil tidak ditemukan.</td>
+                                <td colspan="@auth 10 @else 9 @endauth" class="text-center text-secondary py-5">Data imunisasi ibu hamil tidak ditemukan.</td>
                             </tr>
                         @endforelse
                     </tbody>

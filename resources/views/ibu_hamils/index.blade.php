@@ -4,7 +4,7 @@
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
             <h1 class="h2 mb-1">Data Ibu Hamil</h1>
-            <p class="text-secondary mb-0">Kelola data dan pantau perkembangan kehamilan.</p>
+            <p class="text-secondary mb-0">@guest Lihat profil yang telah disetujui untuk pemantauan publik. @else Kelola data dan pantau perkembangan kehamilan. @endguest</p>
         </div>
         @can('create', App\Models\IbuHamil::class)
             <a href="{{ route('ibu-hamils.create') }}" class="btn btn-gizimoo"><i class="bi bi-plus-lg me-1"></i> Tambah Ibu Hamil</a>
@@ -15,7 +15,7 @@
         <div class="card-body p-3 p-lg-4">
             <form action="{{ route('ibu-hamils.index') }}" method="GET" class="row g-2 mb-4">
                 <div class="col-md-4">
-                    <input type="search" class="form-control" name="search" value="{{ $search }}" placeholder="Cari nama ibu atau NIK">
+                    <input type="search" class="form-control" name="search" value="{{ $search }}" placeholder="@guest Cari nomor profil @else Cari nama ibu atau NIK @endguest">
                 </div>
                 <div class="col-md-2">
                     <select class="form-select" name="status" aria-label="Filter status">
@@ -48,20 +48,25 @@
                 <table class="table table-hover align-middle mb-0">
                     <thead>
                         <tr>
-                            <th>No</th><th>NIK</th><th>Nama Ibu</th><th>Tanggal Lahir</th><th>Usia</th>
-                            <th>HPHT</th><th>HPL</th><th>Usia Kehamilan</th><th>Status</th><th class="text-end">Aksi</th>
+                            <th>No</th>
+                            @auth <th>NIK</th> @endauth
+                            <th>@guest Profil @else Nama Ibu @endguest</th>
+                            @auth <th>Tanggal Lahir</th><th>Usia</th><th>HPHT</th><th>HPL</th> @endauth
+                            <th>Usia Kehamilan</th><th>Status</th><th class="text-end">Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse ($ibuHamils as $ibuHamil)
                             <tr>
                                 <td>{{ $ibuHamils->firstItem() + $loop->index }}</td>
-                                <td class="text-nowrap">{{ $ibuHamil->nik_ibu }}</td>
-                                <td>{{ $ibuHamil->nama_ibu }}</td>
+                                @auth <td class="text-nowrap">{{ $ibuHamil->nik_ibu }}</td> @endauth
+                                <td>@guest Profil ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} @endguest</td>
+                                @auth
                                 <td class="text-nowrap">{{ $ibuHamil->tanggal_lahir->format('d-m-Y') }}</td>
                                 <td>{{ $ibuHamil->umur }}</td>
                                 <td class="text-nowrap">{{ $ibuHamil->hpht->format('d-m-Y') }}</td>
                                 <td class="text-nowrap">{{ $ibuHamil->hpl->format('d-m-Y') }}</td>
+                                @endauth
                                 <td>{{ $ibuHamil->usia_kehamilan }}</td>
                                 <td>
                                     @php
@@ -75,7 +80,7 @@
                                 </td>
                                 <td>
                                     <div class="d-flex justify-content-end gap-1">
-                                        <a href="{{ route('ibu-hamils.show', $ibuHamil) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat {{ $ibuHamil->nama_ibu }}"><i class="bi bi-eye"></i></a>
+                                        <a href="{{ route('ibu-hamils.show', $ibuHamil) }}" class="btn btn-sm btn-outline-secondary" aria-label="Lihat @guest profil ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} @endguest"><i class="bi bi-eye"></i></a>
                                         @can('update', $ibuHamil)
                                             <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-sm btn-outline-primary" aria-label="Ubah {{ $ibuHamil->nama_ibu }}"><i class="bi bi-pencil"></i></a>
                                         @endcan
@@ -89,7 +94,7 @@
                                 </td>
                             </tr>
                         @empty
-                            <tr><td colspan="10" class="text-center text-secondary py-5">Data ibu hamil tidak ditemukan.</td></tr>
+                            <tr><td colspan="@auth 10 @else 5 @endauth" class="text-center text-secondary py-5">Data ibu hamil tidak ditemukan.</td></tr>
                         @endforelse
                     </tbody>
                 </table>

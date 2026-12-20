@@ -15,7 +15,7 @@ class IbuGrowthRecordController extends Controller
 {
     public function __construct()
     {
-        $this->authorizeResource(IbuGrowthRecord::class, 'ibu_growth_record');
+        $this->authorizeResource(IbuGrowthRecord::class, 'ibu_growth_record', ['except' => ['index', 'show']]);
     }
 
     /**
@@ -35,10 +35,16 @@ class IbuGrowthRecordController extends Controller
         $sort = $request->string('sort')->toString();
         $user = $request->user();
 
+        if ($user !== null) {
+            $this->authorize('viewAny', IbuGrowthRecord::class);
+        }
+
         $ibuGrowthRecords = IbuGrowthRecord::query()
             ->with('ibuHamil')
             ->whereHas('ibuHamil', function (Builder $query) use ($user): void {
-                if ($user->isKader()) {
+                if ($user === null) {
+                    $query->where('is_public', true);
+                } elseif ($user->isKader()) {
                     $query->where('posyandu_id', $user->posyandu_id);
 
                     if ($user->posyandu_id === null) {
@@ -51,12 +57,16 @@ class IbuGrowthRecordController extends Controller
                     );
                 }
             })
-            ->when($search !== '', function (Builder $query) use ($search): void {
-                $query->where(function (Builder $query) use ($search): void {
-                    $query->whereHas('ibuHamil', function (Builder $ibuQuery) use ($search): void {
-                        $ibuQuery->where('nama_ibu', 'like', '%'.$search.'%')
-                            ->orWhere('nik_ibu', 'like', '%'.$search.'%');
-                    })->orWhereDate('tanggal_pemeriksaan', $search);
+            ->when($search !== '', function (Builder $query) use ($search, $user): void {
+                $query->where(function (Builder $query) use ($search, $user): void {
+                    if ($user !== null) {
+                        $query->whereHas('ibuHamil', function (Builder $ibuQuery) use ($search): void {
+                            $ibuQuery->where('nama_ibu', 'like', '%'.$search.'%')
+                                ->orWhere('nik_ibu', 'like', '%'.$search.'%');
+                        })->orWhereDate('tanggal_pemeriksaan', $search);
+                    } else {
+                        $query->whereDate('tanggal_pemeriksaan', $search);
+                    }
                 });
             })
             ->when(in_array($status, ['Normal', 'Risiko KEK', 'KEK'], true),
@@ -122,9 +132,15 @@ class IbuGrowthRecordController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(IbuGrowthRecord $ibuGrowthRecord): View
+    public function show(Request $request, IbuGrowthRecord $ibuGrowthRecord): View
     {
         $ibuGrowthRecord->load('ibuHamil');
+
+        if ($request->user() === null) {
+            abort_unless($ibuGrowthRecord->ibuHamil?->is_public, 404);
+        } else {
+            $this->authorize('view', $ibuGrowthRecord);
+        }
 
         return view('ibu_growth_records.show', compact('ibuGrowthRecord'));
     }
@@ -184,9 +200,10 @@ class IbuGrowthRecordController extends Controller
         $user = $request->user();
 
         return IbuHamil::query()
-            ->when($user->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
-            ->when($user->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
-            ->when($user->isKeluarga(), fn (Builder $query) => $query->whereHas(
+            ->when($user === null, fn (Builder $query) => $query->where('is_public', true))
+            ->when($user?->isKader(), fn (Builder $query) => $query->where('posyandu_id', $user->posyandu_id))
+            ->when($user?->isKader() && $user->posyandu_id === null, fn (Builder $query) => $query->whereRaw('1 = 0'))
+            ->when($user?->isKeluarga(), fn (Builder $query) => $query->whereHas(
                 'familyUsers',
                 fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()),
             ));

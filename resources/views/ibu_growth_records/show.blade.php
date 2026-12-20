@@ -3,13 +3,16 @@
 @section('title', 'Detail Catatan Gizi Ibu Hamil')
 
 @section('content')
+    @php
+        $profileLabel = auth()->guest() ? 'ibu terpublikasi' : $ibuGrowthRecord->ibuHamil->nama_ibu;
+    @endphp
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
         <div>
             <a href="{{ route('ibu-growth-records.index') }}" class="text-decoration-none text-gizimoo">
                 <i class="bi bi-arrow-left me-1"></i> Kembali ke daftar
             </a>
             <h1 class="h2 mt-3 mb-1">Detail Catatan Gizi Ibu Hamil</h1>
-            <p class="text-secondary mb-0">{{ $ibuGrowthRecord->ibuHamil->nama_ibu }} — {{ $ibuGrowthRecord->tanggal_pemeriksaan->format('d-m-Y') }}</p>
+            <p class="text-secondary mb-0">{{ $profileLabel }} — {{ $ibuGrowthRecord->tanggal_pemeriksaan->format('d-m-Y') }}</p>
         </div>
         @can('update', $ibuGrowthRecord)
             <div class="d-flex gap-2">
@@ -32,6 +35,7 @@
             <section class="card page-card h-100">
                 <div class="card-body p-4">
                     <h2 class="h5 mb-3">Identitas Ibu</h2>
+                    @auth
                     <dl class="row mb-0">
                         <dt class="col-sm-5">Nama</dt><dd class="col-sm-7">{{ $ibuGrowthRecord->ibuHamil->nama_ibu }}</dd>
                         <dt class="col-sm-5">NIK</dt><dd class="col-sm-7">{{ $ibuGrowthRecord->ibuHamil->nik_ibu }}</dd>
@@ -39,6 +43,9 @@
                         <dt class="col-sm-5">HPHT</dt><dd class="col-sm-7">{{ $ibuGrowthRecord->ibuHamil->hpht->format('d-m-Y') }}</dd>
                         <dt class="col-sm-5">HPL</dt><dd class="col-sm-7">{{ $ibuGrowthRecord->ibuHamil->hpl->format('d-m-Y') }}</dd>
                     </dl>
+                    @else
+                        <p class="mb-0">Identitas pribadi disamarkan.</p>
+                    @endauth
                 </div>
             </section>
         </div>
@@ -69,13 +76,15 @@
                 </div>
             </section>
         </div>
-        <div class="col-12">
+        @auth
+            <div class="col-12">
             <section class="card page-card">
                 <div class="card-body p-4">
                     <h2 class="h5 mb-3">Catatan Tambahan</h2>
                     <p class="mb-0">{{ $ibuGrowthRecord->catatan ?: '-' }}</p>
                 </div>
             </section>
-        </div>
+            </div>
+        @endauth
     </div>
 @endsection

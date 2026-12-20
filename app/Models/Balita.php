@@ -25,6 +25,7 @@ class Balita extends Model
         'tanggal_lahir',
         'nama_ibu',
         'posyandu_id',
+        'is_public',
     ];
 
     /**
@@ -34,6 +35,7 @@ class Balita extends Model
     {
         return [
             'tanggal_lahir' => 'date',
+            'is_public' => 'boolean',
         ];
     }
 

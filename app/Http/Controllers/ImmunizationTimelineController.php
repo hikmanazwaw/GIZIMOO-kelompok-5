@@ -18,18 +18,24 @@ class ImmunizationTimelineController extends Controller
 {
     public function index(Request $request): View
     {
-        $this->authorize('viewAny', Immunization::class);
-
         $user = $request->user();
+        if ($user !== null) {
+            $this->authorize('viewAny', Immunization::class);
+        }
+
         $balitaScope = function (Builder $query) use ($user): void {
-            if ($user->isKader()) {
+            if ($user === null) {
+                $query->where('is_public', true);
+            } elseif ($user->isKader()) {
                 $query->where('posyandu_id', $user->posyandu_id ?: -1);
             } elseif ($user->isKeluarga()) {
                 $query->whereHas('familyUsers', fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()));
             }
         };
         $ibuScope = function (Builder $query) use ($user): void {
-            if ($user->isKader()) {
+            if ($user === null) {
+                $query->where('is_public', true);
+            } elseif ($user->isKader()) {
                 $query->where('posyandu_id', $user->posyandu_id ?: -1);
             } elseif ($user->isKeluarga()) {
                 $query->whereHas('familyUsers', fn (Builder $familyQuery) => $familyQuery->whereKey($user->getKey()));
@@ -82,7 +88,11 @@ class ImmunizationTimelineController extends Controller
 
     public function child(Request $request, Balita $balita): View
     {
-        $this->authorize('view', $balita);
+        if ($request->user() === null) {
+            abort_unless($balita->is_public, 404);
+        } else {
+            $this->authorize('view', $balita);
+        }
 
         $filters = $request->validate([
             'search' => ['nullable', 'string', 'max:100'],
@@ -171,17 +181,25 @@ class ImmunizationTimelineController extends Controller
 
     public function mother(Request $request, IbuHamil $ibuHamil): View
     {
-        $this->authorize('view', $ibuHamil);
+        if ($request->user() === null) {
+            abort_unless($ibuHamil->is_public, 404);
+        } else {
+            $this->authorize('view', $ibuHamil);
+        }
 
         $ibuHamil->load([
             'immunizations' => fn (HasMany $query) => $query->latest('tanggal_pemberian')->latest('id'),
-            'maternalTetanusStatuses.verifiedBidan',
-            'maternalTetanusStatuses.recordedBy',
+            ...($request->user() !== null ? [
+                'maternalTetanusStatuses.verifiedBidan',
+                'maternalTetanusStatuses.recordedBy',
+            ] : []),
         ]);
-        $bidans = $request->user()->canManageIbuHamil($ibuHamil)
+        $bidans = $request->user()?->canManageIbuHamil($ibuHamil)
             ? Bidan::query()->aktif()->orderBy('nama_bidan')->get()
             : collect();
-        $latestAssessment = $ibuHamil->maternalTetanusStatuses->first();
+        $latestAssessment = $request->user() !== null
+            ? $ibuHamil->maternalTetanusStatuses->first()
+            : null;
         $previousDoseDate = null;
         $tetanusHistory = $ibuHamil->immunizations
             ->filter(function (IbuImmunization $record): bool {

@@ -14,13 +14,33 @@ class AccessControlTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_guests_are_redirected_before_accessing_health_data(): void
+    public function test_guests_can_open_public_pages_but_not_administrative_pages(): void
     {
         Auth::logout();
 
-        $this->get(route('monitoring.index'))->assertRedirect(route('login'));
-        $this->get(route('balita.index'))->assertRedirect(route('login'));
-        $this->get(route('reminders.index'))->assertRedirect(route('login'));
+        foreach ([
+            route('home'),
+            route('about'),
+            route('features'),
+            route('services'),
+            route('monitoring.index'),
+            route('immunization-timelines.index'),
+            route('reminders.index'),
+            route('consultations.index'),
+            route('balita.index'),
+            route('ibu-hamils.index'),
+            route('bidans.index'),
+            route('growth-records.index'),
+            route('immunizations.index'),
+            route('ibu-growth-records.index'),
+            route('ibu-immunizations.index'),
+        ] as $url) {
+            $this->get($url)->assertOk();
+        }
+
+        $this->get(route('users.index'))->assertRedirect(route('login'));
+        $this->get(route('balita.create'))->assertRedirect(route('login'));
+        $this->get(route('consultation-availability.index'))->assertRedirect(route('login'));
     }
 
     public function test_admin_can_sign_in_and_sign_out(): void
@@ -113,6 +133,30 @@ class AccessControlTest extends TestCase
         $this->actingAs($kader)
             ->get(route('users.index'))
             ->assertForbidden();
+    }
+
+    public function test_kader_cannot_publish_a_profile_by_forging_the_publication_field(): void
+    {
+        $posyandu = Posyandu::create(['name' => 'Posyandu Publik', 'code' => 'POS-PUB']);
+        $kader = User::factory()->kader($posyandu->id)->create();
+
+        $this->actingAs($kader)
+            ->from(route('balita.index'))
+            ->post(route('balita.store'), [
+                'nik_anak' => '3506014101240055',
+                'nama_anak' => 'Balita Uji',
+                'jenis_kelamin' => 'Laki-laki',
+                'tanggal_lahir' => today()->subYear()->toDateString(),
+                'nama_ibu' => 'Ibu Uji',
+                'posyandu_id' => $posyandu->id,
+                'is_public' => true,
+            ])
+            ->assertRedirect(route('balita.index'))
+            ->assertInvalid(['is_public']);
+
+        $this->assertDatabaseMissing('balitas', [
+            'nik_anak' => '3506014101240055',
+        ]);
     }
 
     public function test_admin_can_assign_posyandu_and_family_profiles_to_accounts(): void
