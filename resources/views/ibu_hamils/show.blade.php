@@ -2,7 +2,7 @@
 @section('title', 'Detail Ibu Hamil')
 @section('content')
     @php
-        $profileLabel = auth()->guest() ? 'ibu terpublikasi' : $ibuHamil->nama_ibu;
+        $profileLabel = $ibuHamil->nama_ibu;
     @endphp
     <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
         <div>
@@ -17,6 +17,9 @@
             </a>
             <a href="{{ route('immunization-timelines.mother', $ibuHamil) }}" class="btn btn-outline-success">
                 <i class="bi bi-calendar2-heart me-1"></i> Jadwal Imunisasi
+            </a>
+            <a href="{{ route('consultations.online.midwives', ['ibu_hamil_id' => $ibuHamil->getKey()]) }}" class="btn btn-outline-primary">
+                <i class="bi bi-chat-dots me-1"></i> Konsultasi Online
             </a>
             @can('update', $ibuHamil)
                 <a href="{{ route('ibu-hamils.edit', $ibuHamil) }}" class="btn btn-gizimoo"><i class="bi bi-pencil me-1"></i> Edit</a>

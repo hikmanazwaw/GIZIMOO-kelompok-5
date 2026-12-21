@@ -79,15 +79,27 @@
                             <dd class="col-sm-7 py-2">Gunakan formulir konsultasi GIZIMOO.</dd>
                         @endauth
                     </dl>
-                    @auth
-                    @if ($bidan->status_aktif === 'Aktif' && $bidan->whatsapp_link)
-                        <a href="{{ $bidan->whatsapp_link }}" class="btn btn-success mt-2" target="_blank" rel="noopener noreferrer">
-                            <i class="bi bi-whatsapp me-1"></i> Hubungi via WhatsApp
-                        </a>
+                    @if ($bidan->status_aktif === 'Aktif')
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <a href="{{ route('consultations.create', ['bidan_id' => $bidan->getKey(), 'method' => 'tatap_muka']) }}" class="btn btn-gizimoo">
+                                <i class="bi bi-calendar3 me-1" aria-hidden="true"></i> Konsultasi Offline
+                            </a>
+                            <form action="{{ route('consultations.online.start') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="bidan_id" value="{{ $bidan->getKey() }}">
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="bi bi-chat-dots me-1" aria-hidden="true"></i> Mulai Chat
+                                </button>
+                            </form>
+                        </div>
+                        @auth
+                            @if ($bidan->whatsapp_link)
+                                <a href="{{ $bidan->whatsapp_link }}" class="btn btn-success mt-2" target="_blank" rel="noopener noreferrer">
+                                    <i class="bi bi-whatsapp me-1"></i> Hubungi via WhatsApp
+                                </a>
+                            @endif
+                        @endauth
                     @endif
-                    @else
-                        <a href="{{ route('consultations.create') }}" class="btn btn-gizimoo mt-2">Ajukan Konsultasi</a>
-                    @endauth
                 </div>
             </section>
         </div>

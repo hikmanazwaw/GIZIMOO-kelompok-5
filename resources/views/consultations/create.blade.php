@@ -1,14 +1,14 @@
 @extends('layouts.app')
 
-@section('title', 'Ajukan Konsultasi')
+@section('title', 'Ajukan Konsultasi Offline')
 
 @section('content')
     <div class="mb-4">
-        <a href="{{ route('consultations.index') }}" class="text-decoration-none text-gizimoo">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Kembali ke konsultasi
+        <a href="{{ route('consultations.offline') }}" class="text-decoration-none text-gizimoo">
+            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Kembali ke Konsultasi Offline
         </a>
-        <h1 class="h2 mt-3 mb-1">Ajukan Konsultasi Bidan</h1>
-        <p class="text-secondary mb-0">Ceritakan pertanyaan atau keluhan agar bidan dapat meninjau permintaan Anda.</p>
+        <h1 class="h2 mt-3 mb-1">Ajukan Konsultasi Offline</h1>
+        <p class="text-secondary mb-0">Pilih bidan, waktu, dan metode pertemuan terjadwal.</p>
     </div>
 
     <div class="alert alert-warning border-0 rounded-4" role="alert">
@@ -37,7 +37,7 @@
                         <select id="consultation_category_id" name="consultation_category_id" class="form-select @error('consultation_category_id') is-invalid @enderror" required>
                             <option value="">Pilih kategori</option>
                             @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected(old('consultation_category_id') == $category->id)>{{ $category->name }}</option>
+                                <option value="{{ $category->id }}" @selected(old('consultation_category_id', request('category')) == $category->id)>{{ $category->name }}</option>
                             @endforeach
                         </select>
                         @error('consultation_category_id') <div class="invalid-feedback">{{ $message }}</div> @enderror
@@ -47,22 +47,22 @@
                         <select id="member" class="form-select">
                             <option value="">Konsultasi umum</option>
                             @foreach ($balitas as $balita)
-                                <option value="balita:{{ $balita->id }}" @selected(old('balita_id') == $balita->id)>
-                                    Balita — @guest Balita terpublikasi @else {{ $balita->nama_anak }} @endguest
+                                <option value="balita:{{ $balita->id }}" @selected(old('balita_id', request('balita_id')) == $balita->id)>
+                                    Balita — {{ $balita->nama_anak }}
                                 </option>
                             @endforeach
                             @foreach ($ibuHamils as $ibuHamil)
-                                <option value="ibu:{{ $ibuHamil->id }}" @selected(old('ibu_hamil_id') == $ibuHamil->id)>
-                                    Ibu — @guest Ibu terpublikasi @else {{ $ibuHamil->nama_ibu }} @endguest
+                                <option value="ibu:{{ $ibuHamil->id }}" @selected(old('ibu_hamil_id', request('ibu_hamil_id')) == $ibuHamil->id)>
+                                    Ibu hamil — {{ $ibuHamil->nama_ibu }}
                                 </option>
                             @endforeach
                         </select>
-                        <input type="hidden" name="balita_id" id="balita_id" value="{{ old('balita_id') }}">
-                        <input type="hidden" name="ibu_hamil_id" id="ibu_hamil_id" value="{{ old('ibu_hamil_id') }}">
+                        <input type="hidden" name="balita_id" id="balita_id" value="{{ old('balita_id', request('balita_id')) }}">
+                        <input type="hidden" name="ibu_hamil_id" id="ibu_hamil_id" value="{{ old('ibu_hamil_id', request('ibu_hamil_id')) }}">
                         @error('balita_id') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         @error('ibu_hamil_id') <div class="text-danger small mt-1">{{ $message }}</div> @enderror
                         <div class="form-text">
-                            @guest Profil yang ditampilkan sudah disetujui untuk akses publik. @else Pilihan dibatasi pada profil keluarga yang tertaut ke akun Anda. @endguest
+                            @guest Semua nama profil yang tersimpan ditampilkan. @else Pilihan dibatasi pada profil keluarga yang tertaut ke akun Anda. @endguest
                         </div>
                     </div>
                     <div class="col-12 col-md-6">
@@ -70,7 +70,7 @@
                         <select id="bidan_id" name="bidan_id" class="form-select @error('bidan_id') is-invalid @enderror" required>
                             <option value="">Pilih bidan</option>
                             @foreach ($bidans as $bidan)
-                                <option value="{{ $bidan->id }}" @selected(old('bidan_id') == $bidan->id)>
+                                <option value="{{ $bidan->id }}" @selected(old('bidan_id', request('bidan_id')) == $bidan->id)>
                                     {{ $bidan->nama_bidan }} — {{ $bidan->tempat_praktik }}
                                 </option>
                             @endforeach
@@ -83,16 +83,13 @@
                     <div class="col-12 col-md-6">
                         <label for="method" class="form-label">Metode konsultasi</label>
                         <select id="method" name="method" class="form-select @error('method') is-invalid @enderror" required>
-                            <option value="pesan" @selected(old('method', 'pesan') === 'pesan')>Pesan melalui GIZIMOO</option>
-                            @if ($availabilitySlots->isNotEmpty())
-                                <option value="telepon" @selected(old('method') === 'telepon')>Telepon terjadwal</option>
-                                <option value="tatap_muka" @selected(old('method') === 'tatap_muka')>Tatap muka terjadwal</option>
-                            @endif
+                            <option value="telepon" @selected(old('method', request('method')) === 'telepon')>Telepon terjadwal</option>
+                            <option value="tatap_muka" @selected(old('method', request('method', 'tatap_muka')) === 'tatap_muka')>Tatap muka terjadwal</option>
                         </select>
                         @error('method') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         <div class="form-text">Pesan dikirim dan dibaca di GIZIMOO; bukan layanan video atau pesan real-time.</div>
                     </div>
-                    <div class="col-12" id="slot-field" @if (old('method', 'pesan') === 'pesan') hidden @endif>
+                    <div class="col-12" id="slot-field">
                         <label for="availability_slot_id" class="form-label">Waktu yang tersedia</label>
                         <select id="availability_slot_id" name="availability_slot_id" class="form-select @error('availability_slot_id') is-invalid @enderror">
                             <option value="">Pilih waktu</option>
@@ -117,8 +114,8 @@
                     </div>
                 </div>
                 <div class="d-flex flex-wrap gap-2 mt-4">
-                    <button class="btn btn-gizimoo" type="submit">Kirim Permintaan</button>
-                    <a href="{{ route('consultations.index') }}" class="btn btn-outline-secondary">Batal</a>
+                    <button class="btn btn-gizimoo" type="submit" data-submit-once>Kirim Permintaan</button>
+                    <a href="{{ route('consultations.offline') }}" class="btn btn-outline-secondary">Batal</a>
                 </div>
             </form>
         </div>
@@ -167,5 +164,12 @@
         methodSelect.addEventListener('change', updateSlots);
         bidanSelect.addEventListener('change', updateSlots);
         updateSlots();
+
+        document.querySelectorAll('button[data-submit-once]').forEach((button) => {
+            button.closest('form')?.addEventListener('submit', () => {
+                button.disabled = true;
+                button.textContent = 'Mengirim...';
+            });
+        });
     </script>
 @endpush
