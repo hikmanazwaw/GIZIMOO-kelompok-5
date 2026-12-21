@@ -350,7 +350,7 @@ php artisan test
 
 | No. | Nama | NIM | Jabatan | Tugas |
 | :-: | --- | :-: | --- | --- |
-| 1 | Hikma Nazwa Agustin | 2513020076 | Ketua Project | 1. Membuat halaman home<br>2. Membagi penugasan tiap anggota, memantau, mengevaluasi, dan mengedit hasil penugasan |
+| 1 | Hikma Nazwa Agustin | 2513020076 | Ketua Project | 1. Membuat halaman home<br>2. Membuat database profil ibu hamil dan database bidan<br>3. Membagi penugasan tiap anggota, memantau, dan mengevaluasi hasil penugasan |
 | 2 | Izza Zahra Syabana Wahid | 2513020079 | Anggota Project | 1. Membuat halaman about<br>2. Membuat database profil balita |
 | 3 | Nabila Nur Imtiyaaz | 2513020064 | Anggota Project | 1. Membuat halaman features<br>2. Membuat database catatan gizi balita dan ibu hamil |
 | 4 | Heppy Nur Bintari | 2513020036 | Anggota Project | 1. Membuat halaman services<br>2. Membuat database imunisasi<br>3. Membuat fitur pemantauan kesehatan |
