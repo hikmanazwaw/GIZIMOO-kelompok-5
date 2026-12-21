@@ -8,6 +8,7 @@ use App\Models\Consultation;
 use App\Models\ConsultationAvailabilitySlot;
 use App\Models\ConsultationCategory;
 use App\Models\ConsultationSchedule;
+use App\Models\IbuHamil;
 use App\Models\User;
 use App\Notifications\ConsultationActivityNotification;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -17,6 +18,24 @@ use Tests\TestCase;
 class ConsultationWorkflowTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_guest_consultation_form_lists_all_saved_profile_names(): void
+    {
+        Auth::logout();
+        $balita = Balita::factory()->create([
+            'nama_anak' => 'Nama Balita Uji',
+            'is_public' => false,
+        ]);
+        $ibuHamil = IbuHamil::factory()->create([
+            'nama_ibu' => 'Nama Ibu Hamil Uji',
+            'is_public' => false,
+        ]);
+
+        $this->get(route('consultations.create'))
+            ->assertOk()
+            ->assertSeeText('Nama Balita Uji')
+            ->assertSeeText('Nama Ibu Hamil Uji');
+    }
 
     public function test_family_creates_consultation_for_linked_child_and_notifies_the_bidan(): void
     {
@@ -307,6 +326,85 @@ class ConsultationWorkflowTest extends TestCase
         ]);
 
         $this->get(route('consultations.show', $otherConsultation))->assertNotFound();
+    }
+
+    public function test_online_and_offline_routes_are_separate_and_navbar_remains_four_items(): void
+    {
+        $this->get(route('consultations.index'))
+            ->assertOk()
+            ->assertSeeText('Konsultasi Offline')
+            ->assertSeeText('Konsultasi Online');
+
+        $this->get(route('consultations.offline'))
+            ->assertOk()
+            ->assertSeeText('Ajukan Jadwal')
+            ->assertDontSeeText('Ruangan Chat');
+
+        $this->get(route('consultations.online'))
+            ->assertOk()
+            ->assertSeeText('Konsultasi Online')
+            ->assertSeeText('Beranda Chat')
+            ->assertSeeText('Daftar Bidan')
+            ->assertSeeText('Pesan')
+            ->assertSeeText('Riwayat Chat');
+
+        $this->get(route('home'))
+            ->assertOk()
+            ->assertSeeText('Home')
+            ->assertSeeText('About')
+            ->assertSeeText('Features')
+            ->assertSeeText('Services');
+    }
+
+    public function test_guest_can_start_and_return_to_session_owned_online_chat(): void
+    {
+        Auth::logout();
+        $bidanUser = User::factory()->bidan()->create();
+        $bidan = Bidan::factory()->create([
+            'user_id' => $bidanUser->getKey(),
+            'status_aktif' => 'Aktif',
+        ]);
+
+        $this->post(route('consultations.online.start'), [
+            'bidan_id' => $bidan->getKey(),
+        ])->assertRedirect();
+
+        $consultation = Consultation::query()->firstOrFail();
+        $this->assertSame('pesan', $consultation->method);
+        $this->assertDatabaseHas('consultations', [
+            'id' => $consultation->getKey(),
+            'bidan_id' => $bidan->getKey(),
+            'family_user_id' => null,
+            'method' => 'pesan',
+        ]);
+
+        $this->get(route('consultations.online.chat', $consultation))
+            ->assertOk()
+            ->assertSeeText($bidan->nama_bidan)
+            ->assertSeeText('Belum ada pesan');
+    }
+
+    public function test_guest_cannot_open_another_visitor_online_chat(): void
+    {
+        Auth::logout();
+        $bidanUser = User::factory()->bidan()->create();
+        $bidan = Bidan::factory()->create([
+            'user_id' => $bidanUser->getKey(),
+            'status_aktif' => 'Aktif',
+        ]);
+        $category = ConsultationCategory::query()->where('slug', 'gizi')->firstOrFail();
+        $otherConversation = Consultation::query()->create([
+            'family_name' => 'Pengunjung Lain',
+            'bidan_id' => $bidan->getKey(),
+            'consultation_category_id' => $category->getKey(),
+            'topic' => 'Percakapan privat',
+            'description' => 'Tidak boleh terlihat.',
+            'method' => 'pesan',
+            'status' => Consultation::STATUS_PENDING,
+        ]);
+
+        $this->get(route('consultations.online.chat', $otherConversation))
+            ->assertNotFound();
     }
 
     public function test_guest_can_request_an_offline_consultation_slot(): void

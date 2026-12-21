@@ -4,7 +4,7 @@
 
 @section('content')
     @php
-        $profileLabel = auth()->guest() ? 'balita terpublikasi' : $balita->nama_anak;
+        $profileLabel = $balita->nama_anak;
     @endphp
     <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
         <div>
@@ -24,6 +24,9 @@
             </a>
             <a href="{{ route('monitoring.nutrition-charts', ['category' => 'balita', 'profile' => $balita->getKey(), 'range' => 'all']) }}" class="btn btn-gizimoo">
                 <i class="bi bi-graph-up-arrow me-1"></i> Lihat Grafik
+            </a>
+            <a href="{{ route('consultations.online.midwives', ['balita_id' => $balita->getKey()]) }}" class="btn btn-outline-primary">
+                <i class="bi bi-chat-dots me-1"></i> Konsultasi Online
             </a>
             @can('update', $balita)
                 <a href="{{ route('balita.edit', $balita) }}" class="btn btn-gizimoo">

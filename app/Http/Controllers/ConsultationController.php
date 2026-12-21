@@ -11,18 +11,23 @@ use App\Models\ConsultationCategory;
 use App\Models\ConsultationSchedule;
 use App\Models\IbuHamil;
 use App\Notifications\ConsultationActivityNotification;
+use App\Services\BidanAvatarGenerator;
 use App\Services\ConsultationScheduleManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ConsultationController extends Controller
 {
+    public function __construct(private readonly BidanAvatarGenerator $avatarGenerator) {}
+
     public function index(Request $request): View
     {
         $user = $request->user();
@@ -58,9 +63,232 @@ class ConsultationController extends Controller
         $bidans = $user === null || $user->isKeluarga()
             ? Bidan::query()->aktif()->whereNotNull('user_id')->with('user')->orderBy('nama_bidan')->get()
             : collect();
+        foreach ($bidans as $bidan) {
+            $this->ensureAvatar($bidan);
+        }
         $notifications = $user?->unreadNotifications()->latest()->limit(5)->get() ?? collect();
 
         return view('consultations.index', compact('consultations', 'statistics', 'bidans', 'notifications'));
+    }
+
+    public function offlineIndex(Request $request): View
+    {
+        $bidans = Bidan::query()
+            ->aktif()
+            ->orderBy('nama_bidan')
+            ->get();
+
+        foreach ($bidans as $bidan) {
+            $this->ensureAvatar($bidan);
+        }
+
+        $consultations = $this->consultationsForVisitor($request)
+            ->where('method', '!=', 'pesan')
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(10)
+            ->get();
+
+        return view('consultations.offline', compact('bidans', 'consultations'));
+    }
+
+    public function onlineIndex(Request $request): View
+    {
+        $bidans = $this->onlineMidwivesQuery($request)->get();
+        foreach ($bidans as $bidan) {
+            $this->ensureAvatar($bidan);
+        }
+
+        $conversations = $this->consultationsForVisitor($request)
+            ->where('method', 'pesan')
+            ->with(['bidan', 'messages'])
+            ->latest('updated_at')
+            ->latest('id')
+            ->limit(6)
+            ->get();
+
+        return view('consultations.online.index', compact('bidans', 'conversations'));
+    }
+
+    public function onlineMidwives(Request $request): View
+    {
+        $search = trim((string) $request->string('q'));
+        $query = Bidan::query()->with('user');
+
+        if ($search !== '') {
+            $query->where(function (Builder $bidanQuery) use ($search): void {
+                $bidanQuery
+                    ->where('nama_bidan', 'like', '%'.$search.'%')
+                    ->orWhere('tempat_praktik', 'like', '%'.$search.'%')
+                    ->orWhere('catatan', 'like', '%'.$search.'%');
+            });
+        }
+
+        $bidans = $query->orderBy('nama_bidan')->get();
+        foreach ($bidans as $bidan) {
+            $this->ensureAvatar($bidan);
+        }
+
+        $balitas = $this->availableBalitas($request);
+        $ibuHamils = $this->availableIbuHamils($request);
+
+        return view('consultations.online.midwives', compact('bidans', 'balitas', 'ibuHamils', 'search'));
+    }
+
+    public function onlineMessages(Request $request): View
+    {
+        $conversations = $this->consultationsForVisitor($request)
+            ->where('method', 'pesan')
+            ->with(['bidan', 'messages' => fn (HasMany $query) => $query->latest()->limit(1)])
+            ->latest('updated_at')
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('consultations.online.messages', compact('conversations'));
+    }
+
+    public function onlineHistory(Request $request): View
+    {
+        $search = trim((string) $request->string('q'));
+        $date = $request->string('date')->toString();
+
+        $query = $this->consultationsForVisitor($request)
+            ->where('method', 'pesan')
+            ->with(['bidan', 'messages' => fn (HasMany $query) => $query->latest()->limit(1)]);
+
+        if ($search !== '') {
+            $query->whereHas('bidan', fn (Builder $bidanQuery) => $bidanQuery
+                ->where('nama_bidan', 'like', '%'.$search.'%'));
+        }
+        if ($date !== '') {
+            $query->whereDate('created_at', $date);
+        }
+
+        $conversations = $query
+            ->latest('updated_at')
+            ->latest('id')
+            ->paginate(12)
+            ->withQueryString();
+
+        return view('consultations.online.history', compact('conversations', 'search', 'date'));
+    }
+
+    public function startOnline(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'bidan_id' => ['required', 'integer', Rule::exists('bidans', 'id')->where(function ($query): void {
+                $query->where('status_aktif', 'Aktif')->whereNotNull('user_id');
+            })],
+            'balita_id' => ['nullable', 'integer', 'exists:balitas,id'],
+            'ibu_hamil_id' => ['nullable', 'integer', 'exists:ibu_hamils,id'],
+        ], [
+            'bidan_id.required' => 'Pilih bidan untuk memulai chat.',
+            'bidan_id.exists' => 'Bidan yang dipilih tidak tersedia untuk chat.',
+        ]);
+
+        if (isset($data['balita_id']) && isset($data['ibu_hamil_id'])) {
+            throw ValidationException::withMessages([
+                'balita_id' => 'Pilih satu profil untuk konsultasi.',
+            ]);
+        }
+
+        $user = $request->user();
+        if ($user !== null) {
+            $this->authorize('create', Consultation::class);
+        }
+
+        $balita = null;
+        if (isset($data['balita_id'])) {
+            $balita = $user === null
+                ? Balita::query()->findOrFail($data['balita_id'])
+                : $user->balitas()->whereKey($data['balita_id'])->firstOrFail();
+        }
+        $ibuHamil = null;
+        if (isset($data['ibu_hamil_id'])) {
+            $ibuHamil = $user === null
+                ? IbuHamil::query()->findOrFail($data['ibu_hamil_id'])
+                : $user->ibuHamils()->whereKey($data['ibu_hamil_id'])->firstOrFail();
+        }
+
+        $bidan = Bidan::query()->with('user')->findOrFail($data['bidan_id']);
+        $category = ConsultationCategory::query()
+            ->active()
+            ->orderByRaw("CASE WHEN slug = 'gizi' THEN 0 ELSE 1 END")
+            ->orderBy('sort_order')
+            ->firstOrFail();
+
+        $consultation = Consultation::query()->create([
+            'family_user_id' => $user?->getKey(),
+            'family_name' => $user?->name ?? 'Pengunjung GIZIMOO',
+            'bidan_id' => $bidan->getKey(),
+            'consultation_category_id' => $category->getKey(),
+            'balita_id' => $balita?->getKey(),
+            'balita_name' => $balita?->nama_anak,
+            'ibu_hamil_id' => $ibuHamil?->getKey(),
+            'ibu_hamil_name' => $ibuHamil?->nama_ibu,
+            'topic' => 'Konsultasi online',
+            'description' => 'Percakapan konsultasi online.',
+            'method' => 'pesan',
+            'status' => Consultation::STATUS_PENDING,
+        ]);
+
+        if ($user === null) {
+            $visitorIds = array_map(
+                'intval',
+                $request->session()->get(Consultation::VISITOR_SESSION_KEY, []),
+            );
+            $visitorIds[] = (int) $consultation->getKey();
+            $request->session()->put(
+                Consultation::VISITOR_SESSION_KEY,
+                array_values(array_unique($visitorIds)),
+            );
+        }
+
+        return redirect()->route('consultations.online.chat', $consultation);
+    }
+
+    public function onlineChat(Request $request, Consultation $consultation): View
+    {
+        abort_unless(
+            $consultation->method === 'pesan',
+            404,
+        );
+        $this->ensureConsultationOwner($request, $consultation);
+
+        $this->ensureAvatar($consultation->bidan);
+        $consultation->load([
+            'bidan',
+            'messages' => fn (HasMany $query) => $query->with('sender')->orderBy('created_at')->orderBy('id'),
+            'balita',
+            'ibuHamil',
+        ]);
+
+        $user = $request->user();
+        if ($user !== null) {
+            $consultation->messages()
+                ->where('recipient_user_id', $user->getKey())
+                ->whereNull('read_at')
+                ->update(['read_at' => now()]);
+
+            $user->unreadNotifications
+                ->filter(fn ($notification): bool => (int) ($notification->data['consultation_id'] ?? 0) === $consultation->getKey())
+                ->each(fn ($notification) => $notification->markAsRead());
+        }
+
+        $conversations = $this->consultationsForVisitor($request)
+            ->where('method', 'pesan')
+            ->with(['bidan', 'messages' => fn (HasMany $query) => $query->latest()->limit(1)])
+            ->latest('updated_at')
+            ->latest('id')
+            ->get();
+
+        $canMessage = $request->user()?->can('sendMessage', $consultation) ?? (
+            $this->isVisitorOwner($request, $consultation)
+            && ! in_array($consultation->status, [Consultation::STATUS_COMPLETED, Consultation::STATUS_DECLINED], true)
+        );
+
+        return view('consultations.online.chat', compact('consultation', 'conversations', 'canMessage'));
     }
 
     public function create(Request $request): View
@@ -72,11 +300,14 @@ class ConsultationController extends Controller
 
         $categories = ConsultationCategory::query()->active()->orderBy('sort_order')->orderBy('name')->get();
         $bidans = Bidan::query()->aktif()->whereNotNull('user_id')->orderBy('nama_bidan')->get();
+        foreach ($bidans as $bidan) {
+            $this->ensureAvatar($bidan);
+        }
         $balitas = $user === null
-            ? Balita::query()->where('is_public', true)->orderBy('id')->get()
+            ? Balita::query()->orderBy('nama_anak')->get()
             : $user->balitas()->orderBy('nama_anak')->get();
         $ibuHamils = $user === null
-            ? IbuHamil::query()->where('is_public', true)->orderBy('id')->get()
+            ? IbuHamil::query()->orderBy('nama_ibu')->get()
             : $user->ibuHamils()->orderBy('nama_ibu')->get();
         $availabilitySlots = ConsultationAvailabilitySlot::query()
             ->with('bidan')
@@ -107,13 +338,13 @@ class ConsultationController extends Controller
             $balita = null;
             if (isset($data['balita_id'])) {
                 $balita = $family === null
-                    ? Balita::query()->where('is_public', true)->findOrFail($data['balita_id'])
+                    ? Balita::query()->findOrFail($data['balita_id'])
                     : $family->balitas()->whereKey($data['balita_id'])->firstOrFail();
             }
             $ibuHamil = null;
             if (isset($data['ibu_hamil_id'])) {
                 $ibuHamil = $family === null
-                    ? IbuHamil::query()->where('is_public', true)->findOrFail($data['ibu_hamil_id'])
+                    ? IbuHamil::query()->findOrFail($data['ibu_hamil_id'])
                     : $family->ibuHamils()->whereKey($data['ibu_hamil_id'])->firstOrFail();
             }
 
@@ -166,7 +397,12 @@ class ConsultationController extends Controller
 
     public function show(Request $request, Consultation $consultation): View
     {
+        if ($consultation->method === 'pesan') {
+            return $this->onlineChat($request, $consultation);
+        }
+
         $user = $request->user();
+        $this->ensureAvatar($consultation->bidan);
 
         if ($user === null) {
             abort_unless(
@@ -218,7 +454,7 @@ class ConsultationController extends Controller
                 ->get()
             : collect();
 
-        return view('consultations.show', compact(
+        return view('consultations.offline-show', compact(
             'consultation',
             'currentSchedule',
             'availableSlots',
@@ -286,5 +522,100 @@ class ConsultationController extends Controller
         ));
 
         return back()->with('success', 'Status konsultasi berhasil diperbarui.');
+    }
+
+    private function onlineMidwivesQuery(Request $request): Builder
+    {
+        $search = trim((string) $request->string('q'));
+        $query = Bidan::query()->with('user')->aktif()->whereNotNull('user_id');
+
+        if ($search !== '') {
+            $query->where(function (Builder $bidanQuery) use ($search): void {
+                $bidanQuery
+                    ->where('nama_bidan', 'like', '%'.$search.'%')
+                    ->orWhere('tempat_praktik', 'like', '%'.$search.'%')
+                    ->orWhere('catatan', 'like', '%'.$search.'%');
+            });
+        }
+
+        return $query->orderBy('nama_bidan');
+    }
+
+    private function consultationsForVisitor(Request $request): Builder
+    {
+        $user = $request->user();
+        $query = Consultation::query();
+
+        if ($user === null) {
+            $visitorIds = array_map(
+                'intval',
+                $request->session()->get(Consultation::VISITOR_SESSION_KEY, []),
+            );
+            $query->whereIn('id', $visitorIds);
+        } elseif ($user->isBidan()) {
+            $query->where('bidan_id', $user->bidan?->getKey() ?? 0);
+        } elseif ($user->isKeluarga()) {
+            $query->where('family_user_id', $user->getKey());
+        } elseif (! $user->isAdmin()) {
+            $query->whereRaw('1 = 0');
+        }
+
+        return $query;
+    }
+
+    private function availableBalitas(Request $request): Collection
+    {
+        $user = $request->user();
+
+        return $user === null
+            ? Balita::query()->orderBy('nama_anak')->get()
+            : $user->balitas()->orderBy('nama_anak')->get();
+    }
+
+    private function availableIbuHamils(Request $request): Collection
+    {
+        $user = $request->user();
+
+        return $user === null
+            ? IbuHamil::query()->orderBy('nama_ibu')->get()
+            : $user->ibuHamils()->orderBy('nama_ibu')->get();
+    }
+
+    private function isVisitorOwner(Request $request, Consultation $consultation): bool
+    {
+        if ($request->user() !== null) {
+            return false;
+        }
+
+        return in_array(
+            (int) $consultation->getKey(),
+            array_map('intval', $request->session()->get(Consultation::VISITOR_SESSION_KEY, [])),
+            true,
+        );
+    }
+
+    private function ensureConsultationOwner(Request $request, Consultation $consultation): void
+    {
+        $user = $request->user();
+        if ($user === null) {
+            abort_unless($this->isVisitorOwner($request, $consultation), 404);
+
+            return;
+        }
+
+        $this->authorize('view', $consultation);
+    }
+
+    private function ensureAvatar(Bidan $bidan): void
+    {
+        if ($bidan->foto !== null && Storage::disk('public')->exists($bidan->foto)) {
+            return;
+        }
+
+        $result = $this->avatarGenerator->generate($bidan);
+
+        if ($result['success'] && $result['path'] !== null) {
+            $bidan->forceFill(['foto' => $result['path']])->save();
+        }
     }
 }

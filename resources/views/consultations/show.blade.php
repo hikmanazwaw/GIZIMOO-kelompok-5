@@ -29,6 +29,20 @@
             <section class="card page-card mb-4">
                 <div class="card-body p-4">
                     <h2 class="h5 mb-3">Informasi konsultasi</h2>
+                    <div class="d-flex align-items-center gap-3 mb-3">
+                        <img
+                            src="{{ $consultation->bidan->avatar_url }}"
+                            alt="Avatar bidan {{ $consultation->bidan->nama_bidan }}"
+                            class="rounded-circle object-fit-cover border"
+                            width="64"
+                            height="64"
+                            onerror="this.onerror=null;this.src='{{ asset('images/bidan-default.svg') }}';"
+                        >
+                        <div>
+                            <div class="fw-semibold">{{ $consultation->bidan->nama_bidan }}</div>
+                            <div class="small text-secondary">{{ $consultation->bidan->tempat_praktik }}</div>
+                        </div>
+                    </div>
                     <dl class="row mb-0">
                         <dt class="col-5 py-2">Subjek</dt>
                         <dd class="col-7 py-2">{{ $consultation->balita_name ?? $consultation->ibu_hamil_name ?? 'Konsultasi umum' }}</dd>
@@ -99,7 +113,7 @@
                             <textarea id="body" name="body" rows="3" maxlength="3000" class="form-control @error('body') is-invalid @enderror" required>{{ old('body') }}</textarea>
                             @error('body') <div class="invalid-feedback">{{ $message }}</div> @enderror
                             <div class="d-flex justify-content-end mt-3">
-                                <button type="submit" class="btn btn-gizimoo"><i class="bi bi-send me-1" aria-hidden="true"></i> Kirim pesan</button>
+                                <button type="submit" class="btn btn-gizimoo" data-submit-once><i class="bi bi-send me-1" aria-hidden="true"></i> Kirim pesan</button>
                             </div>
                         </form>
                     @else
@@ -204,3 +218,14 @@
         </div>
     </div>
 @endsection
+
+@push('scripts')
+    <script>
+        document.querySelectorAll('button[data-submit-once]').forEach((button) => {
+            button.closest('form')?.addEventListener('submit', () => {
+                button.disabled = true;
+                button.textContent = 'Mengirim...';
+            });
+        });
+    </script>
+@endpush

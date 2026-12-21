@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Balita;
 use App\Models\Consultation;
 use App\Models\ConsultationAvailabilitySlot;
+use App\Models\IbuHamil;
 use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -93,22 +95,20 @@ class StoreConsultationRequest extends FormRequest
                 } else {
                     if (
                         $this->filled('balita_id')
-                        && ! \App\Models\Balita::query()
-                            ->where('is_public', true)
+                        && ! Balita::query()
                             ->whereKey($this->integer('balita_id'))
                             ->exists()
                     ) {
-                        $validator->errors()->add('balita_id', 'Profil balita ini tidak tersedia untuk pemilihan publik.');
+                        $validator->errors()->add('balita_id', 'Profil balita tersebut tidak ditemukan.');
                     }
 
                     if (
                         $this->filled('ibu_hamil_id')
-                        && ! \App\Models\IbuHamil::query()
-                            ->where('is_public', true)
+                        && ! IbuHamil::query()
                             ->whereKey($this->integer('ibu_hamil_id'))
                             ->exists()
                     ) {
-                        $validator->errors()->add('ibu_hamil_id', 'Profil ibu ini tidak tersedia untuk pemilihan publik.');
+                        $validator->errors()->add('ibu_hamil_id', 'Profil ibu tersebut tidak ditemukan.');
                     }
                 }
 

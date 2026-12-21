@@ -75,9 +75,9 @@ class Consultation extends Model
     protected function statusLabel(): Attribute
     {
         return Attribute::get(fn (): string => match ($this->status) {
-            self::STATUS_PENDING => 'Menunggu respons',
-            self::STATUS_ACCEPTED => 'Diterima',
-            self::STATUS_SCHEDULED => 'Terjadwal',
+            self::STATUS_PENDING => 'Menunggu Konfirmasi',
+            self::STATUS_ACCEPTED => 'Disetujui',
+            self::STATUS_SCHEDULED => 'Disetujui',
             self::STATUS_COMPLETED => 'Selesai',
             self::STATUS_DECLINED => 'Ditolak',
             default => 'Tidak diketahui',

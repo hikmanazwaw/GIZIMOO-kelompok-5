@@ -40,7 +40,17 @@ Route::get('/ibu-hamils/{ibuHamil}/jadwal-imunisasi', [ImmunizationTimelineContr
 Route::get('/pengingat', [ReminderController::class, 'index'])->name('reminders.index');
 
 Route::get('/konsultasi-bidan', [ConsultationController::class, 'index'])->name('consultations.index');
+Route::get('/konsultasi-offline', [ConsultationController::class, 'offlineIndex'])->name('consultations.offline');
 Route::get('/konsultasi-bidan/buat', [ConsultationController::class, 'create'])->name('consultations.create');
+Route::get('/konsultasi-online', [ConsultationController::class, 'onlineIndex'])->name('consultations.online');
+Route::get('/konsultasi-online/bidan', [ConsultationController::class, 'onlineMidwives'])->name('consultations.online.midwives');
+Route::get('/konsultasi-online/pesan', [ConsultationController::class, 'onlineMessages'])->name('consultations.online.messages');
+Route::get('/konsultasi-online/riwayat', [ConsultationController::class, 'onlineHistory'])->name('consultations.online.history');
+Route::post('/konsultasi-online/mulai', [ConsultationController::class, 'startOnline'])
+    ->middleware('throttle:10,1')
+    ->name('consultations.online.start');
+Route::get('/konsultasi-online/{consultation}/chat', [ConsultationController::class, 'onlineChat'])
+    ->name('consultations.online.chat');
 Route::post('/konsultasi-bidan', [ConsultationController::class, 'store'])
     ->middleware('throttle:5,1')
     ->name('consultations.store');
